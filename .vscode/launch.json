@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Wardrobe Sense (Auto: Universal Dynamic)",
+      "cwd": "mobile",
+      "request": "launch",
+      "type": "dart"
+    },
+    {
+      "name": "Wardrobe Sense (USB / ADB Reverse 127.0.0.1)",
+      "cwd": "mobile",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1"
+      ]
+    },
+    {
+      "name": "Wardrobe Sense (Android Emulator 10.0.2.2)",
+      "cwd": "mobile",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1"
+      ]
+    }
+  ]
+}
