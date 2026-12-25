@@ -63,6 +63,7 @@ export interface UserStylePreferences {
   preferredStyles: WardrobeStyle[];
   /** Free-text color names; normalized by the color engine. */
   preferredColors: string[];
+  preferredOccasions?: WardrobeOccasion[];
 }
 
 export interface ScoreBreakdown {

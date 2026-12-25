@@ -57,8 +57,10 @@ describe('CheckoutService', () => {
           variantId: 'v-1',
           quantity: 1,
           product: {
+            id: 'p-1',
             name: 'Cream Overshirt',
             slug: 'cream-overshirt',
+            status: 'PUBLISHED',
             price: '550000.00',
             images: [{ imageUrl: 'https://cdn.example.com/overshirt.jpg' }],
           },
@@ -100,6 +102,7 @@ describe('CheckoutService', () => {
       addressId: 'addr-1',
       courierCode: 'JNE',
       serviceCode: 'REG',
+      quoteId: 'quote-1',
     });
 
     expect(result.orderNumber).toBe('WS-20261008-TEST');
@@ -128,6 +131,7 @@ describe('CheckoutService', () => {
         addressId: 'addr-1',
         courierCode: 'JNE',
         serviceCode: 'REG',
+        quoteId: 'quote-1',
       }),
     ).rejects.toThrow(BadRequestException);
   });

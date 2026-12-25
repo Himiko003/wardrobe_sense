@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -9,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -93,8 +95,14 @@ export class UpdateWardrobeItemDto {
   purchasePrice?: string | null;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
   @IsString()
   @Length(3, 3)
+  @Matches(/^[A-Z]{3}$/, {
+    message: 'currency must be a 3-letter ISO currency code.',
+  })
   currency?: string;
 
   @IsOptional()

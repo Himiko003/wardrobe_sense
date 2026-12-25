@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../design/tokens/app_colors.dart';
+import '../../design/tokens/app_typography.dart';
 
 enum BadgeVariant {
   /// Sage Surface Tint (#E6ECE8) with Deep Olive (#233329) text
@@ -98,10 +98,10 @@ class Badge extends StatelessWidget {
           ],
           Text(
             label.toUpperCase(),
-            style: GoogleFonts.dmMono(
-              fontSize: fontSize,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w700,
+            style: AppType.label(
+              size: fontSize,
+              tracking: 1.2,
+              weight: FontWeight.w700,
               color: fg,
             ),
           ),

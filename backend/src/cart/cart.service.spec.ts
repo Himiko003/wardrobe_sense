@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import { CartService } from './cart.service.js';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 describe('CartService', () => {
   let service: CartService;
@@ -85,7 +85,7 @@ describe('CartService', () => {
       isAvailable: true,
       inventoryQuantity: 5,
       reservedQuantity: 3, // only 2 available
-      product: { name: 'Cap' },
+      product: { name: 'Cap', status: 'PUBLISHED' },
     });
     mockPrisma.cartItem.findUnique.mockResolvedValue(null);
 

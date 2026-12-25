@@ -24,6 +24,7 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
     this.autofillHints,
     this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   final String label;
@@ -38,6 +39,7 @@ class AppTextField extends StatelessWidget {
   final bool enabled;
   final List<String>? autofillHints;
   final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class AppTextField extends StatelessWidget {
           keyboardType: keyboardType,
           validator: validator,
           onChanged: onChanged,
+          onFieldSubmitted: onFieldSubmitted,
           enabled: enabled,
           autofillHints: autofillHints,
           textInputAction: textInputAction,

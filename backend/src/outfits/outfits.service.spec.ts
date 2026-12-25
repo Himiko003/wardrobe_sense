@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import type { PrismaService } from '../database/prisma.service.js';
 import type { StorageService } from '../storage/storage.service.js';
@@ -59,11 +59,11 @@ describe('OutfitsService', () => {
 
     it('creates outfit when items are valid', async () => {
       (mockPrisma.wardrobeItem.findMany as any).mockResolvedValue([
-        { id: 'item-1' },
-        { id: 'item-2' },
+        { id: 'item-1', category: 'TOPS' },
+        { id: 'item-2', category: 'BOTTOMS' },
       ]);
 
-      (mockPrisma.outfit.create as any).mockResolvedValue({
+      const createdOutfit = {
         id: 'outfit-1',
         name: 'My Cool Fit',
         signature: 'item-1|item-2',
@@ -74,6 +74,7 @@ describe('OutfitsService', () => {
             wardrobeItem: {
               id: 'item-1',
               name: 'Shirt',
+              status: 'ACTIVE',
               images: [{ objectKey: 'shirt.jpg' }],
             },
           },
@@ -82,10 +83,21 @@ describe('OutfitsService', () => {
             wardrobeItem: {
               id: 'item-2',
               name: 'Jeans',
+              status: 'ACTIVE',
               images: [],
             },
           },
         ],
+      };
+
+      (mockPrisma.$transaction as any).mockImplementation(async (callback: any) => {
+        const tx = {
+          outfit: {
+            findFirst: (jest.fn() as any).mockResolvedValue(null),
+            create: (jest.fn() as any).mockResolvedValue(createdOutfit),
+          },
+        };
+        return callback(tx);
       });
 
       const res = await service.save('user-1', {
@@ -111,8 +123,16 @@ describe('OutfitsService', () => {
         name: 'Work Outfit',
         occasion: 'WORK',
         items: [
-          { wardrobeItemId: 'item-1', slot: 'TOPS' },
-          { wardrobeItemId: 'item-2', slot: 'BOTTOMS' },
+          {
+            wardrobeItemId: 'item-1',
+            slot: 'TOPS',
+            wardrobeItem: { id: 'item-1', status: 'ACTIVE', lastWornAt: null },
+          },
+          {
+            wardrobeItemId: 'item-2',
+            slot: 'BOTTOMS',
+            wardrobeItem: { id: 'item-2', status: 'ACTIVE', lastWornAt: null },
+          },
         ],
       });
 

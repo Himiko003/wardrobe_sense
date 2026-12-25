@@ -13,9 +13,13 @@ abstract class ShippingQuoteModel with _$ShippingQuoteModel {
     required num cost,
     required String etd,
     required String description,
+    @Default('MOCK') String provider,
+    @Default(true) bool isSimulated,
+    String? zone,
+    int? totalWeightGrams,
+    int? billableWeightKg,
   }) = _ShippingQuoteModel;
 
   factory ShippingQuoteModel.fromJson(Map<String, dynamic> json) =>
       _$ShippingQuoteModelFromJson(json);
 }
-

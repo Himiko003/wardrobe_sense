@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/clothing_analysis_model.dart';
 import '../models/outfit_critique_model.dart';
@@ -23,9 +26,13 @@ abstract interface class AiRemoteDataSource {
 }
 
 final class DioAiRemoteDataSource implements AiRemoteDataSource {
-  DioAiRemoteDataSource(this._dio);
+  DioAiRemoteDataSource(
+    this._dio, {
+    Future<Uint8List> Function(String path)? readBytes,
+  }) : _readBytes = readBytes ?? ((path) => XFile(path).readAsBytes());
 
   final Dio _dio;
+  final Future<Uint8List> Function(String path) _readBytes;
 
   @override
   Future<ClothingAnalysisModel> analyzeClothing({
@@ -39,9 +46,18 @@ final class DioAiRemoteDataSource implements AiRemoteDataSource {
             ? DioMediaType('image', 'webp')
             : DioMediaType('image', 'jpeg');
 
-    final multipartFile = await MultipartFile.fromFile(
-      filePath,
-      filename: filename,
+    final bytes = await _readBytes(filePath);
+    final resolvedFilename = (filename != null && filename.trim().isNotEmpty)
+        ? filename.trim()
+        : (effectiveName.endsWith('.png')
+            ? 'clothing_analysis.png'
+            : effectiveName.endsWith('.webp')
+                ? 'clothing_analysis.webp'
+                : 'clothing_analysis.jpg');
+
+    final multipartFile = MultipartFile.fromBytes(
+      bytes,
+      filename: resolvedFilename,
       contentType: contentType,
     );
 

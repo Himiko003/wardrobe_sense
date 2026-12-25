@@ -21,6 +21,7 @@ _SavedOutfitItemModel _$SavedOutfitItemModelFromJson(
   style: json['style'] as String?,
   formality: (json['formality'] as num?)?.toInt(),
   isFavorite: json['isFavorite'] as bool? ?? false,
+  status: json['status'] as String? ?? 'ACTIVE',
   wearCount: (json['wearCount'] as num?)?.toInt() ?? 0,
   lastWornAt: json['lastWornAt'] == null
       ? null
@@ -43,6 +44,7 @@ Map<String, dynamic> _$SavedOutfitItemModelToJson(
   'style': instance.style,
   'formality': instance.formality,
   'isFavorite': instance.isFavorite,
+  'status': instance.status,
   'wearCount': instance.wearCount,
   'lastWornAt': instance.lastWornAt?.toIso8601String(),
   'imageUrl': instance.imageUrl,

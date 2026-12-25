@@ -3,13 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../motion/motion_widgets.dart';
 import '../tokens/app_colors.dart';
+import '../tokens/app_motion.dart';
 import '../tokens/app_typography.dart';
-import 'primitives.dart';
 
-/// Editorial floating notification banner ("Noir Atelier" design language).
-///
-/// Features frosted glass backdrop, glowing hairline border, illuminated icon,
-/// crisp high-contrast typography, and an interactive neon accent CTA pill.
+/// Editorial notification banner in Light Sage Luxury Editorial tokens.
 class EditorialToast {
   EditorialToast._();
 
@@ -25,6 +22,15 @@ class EditorialToast {
   }) {
     HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    final bg = isError ? AppColors.dangerTint : AppColors.deepLuxuryAccent;
+    final borderColor = isError ? AppColors.danger : AppColors.deepLuxuryAccent;
+    final titleColor = isError ? AppColors.danger : AppColors.sageSurfaceTint;
+    final bodyColor = isError ? AppColors.primaryTypographyInk : AppColors.primaryCanvas;
+    final iconBg = isError
+        ? AppColors.danger.withValues(alpha: 0.12)
+        : AppColors.primaryCanvas.withValues(alpha: 0.12);
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
@@ -33,127 +39,103 @@ class EditorialToast {
         padding: EdgeInsets.zero,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         duration: duration,
-        content: GlassSurface(
-          radius: 20,
-          blur: 24,
-          tint: const Color(0xF2121214),
-          borderColor: isError
-              ? AppColors.danger.withValues(alpha: 0.6)
-              : AppColors.acid.withValues(alpha: 0.35),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              // Glowing Icon Badge
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isError
-                      ? AppColors.danger.withValues(alpha: 0.15)
-                      : AppColors.acid.withValues(alpha: 0.15),
-                  border: Border.all(
-                    color: isError
-                        ? AppColors.danger.withValues(alpha: 0.4)
-                        : AppColors.acid.withValues(alpha: 0.4),
-                    width: 1,
-                  ),
-                ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    size: 19,
-                    color: isError ? AppColors.danger : AppColors.acid,
-                  ),
-                ),
+        content: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: borderColor, width: 1.0),
               ),
-              const SizedBox(width: 14),
-
-              // Text Content
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (title != null) ...[
-                      Text(
-                        title.toUpperCase(),
-                        style: AppType.label(
-                          size: 9.5,
-                          color: isError ? AppColors.danger : AppColors.acid,
-                          weight: FontWeight.w700,
-                          tracking: 1.2,
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: iconBg,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: isError ? AppColors.danger : AppColors.primaryCanvas,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (title != null) ...[
+                          Text(
+                            title.toUpperCase(),
+                            style: AppType.label(
+                              size: 11,
+                              color: titleColor,
+                              weight: FontWeight.w700,
+                              tracking: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                        ],
+                        Text(
+                          message,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.body(
+                            13,
+                            color: bodyColor,
+                            weight: FontWeight.w500,
+                            height: 1.3,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                    ],
-                    Text(
-                      message,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body(
-                        13,
-                        color: AppColors.bone,
-                        weight: FontWeight.w500,
-                        height: 1.25,
+                      ],
+                    ),
+                  ),
+                  if (actionLabel != null && onAction != null) ...[
+                    const SizedBox(width: 12),
+                    Pressable(
+                      onTap: () {
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                        onAction();
+                      },
+                      semanticLabel: actionLabel,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 36),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isError
+                              ? AppColors.danger
+                              : AppColors.primaryCanvas,
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                        ),
+                        child: Text(
+                          actionLabel.toUpperCase(),
+                          style: AppType.label(
+                            size: 11,
+                            color: isError
+                                ? AppColors.primaryCanvas
+                                : AppColors.deepLuxuryAccent,
+                            weight: FontWeight.w700,
+                            tracking: 0.8,
+                          ),
+                        ),
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-
-              // Action Button
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(width: 12),
-                Pressable(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    onAction();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.acid,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.acid.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          actionLabel.toUpperCase(),
-                          style: AppType.label(
-                            size: 10,
-                            color: AppColors.voidBlack,
-                            weight: FontWeight.w700,
-                            tracking: 0.6,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 12,
-                          color: AppColors.voidBlack,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-

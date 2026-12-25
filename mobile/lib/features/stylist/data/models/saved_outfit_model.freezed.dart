@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SavedOutfitItemModel {
 
- String get id; String get slot; String get name; String get category; String? get subcategory; String get primaryColor; String? get secondaryColor; String get pattern; String? get material; String? get style; int? get formality; bool get isFavorite; int get wearCount; DateTime? get lastWornAt; String? get imageUrl;
+ String get id; String get slot; String get name; String get category; String? get subcategory; String get primaryColor; String? get secondaryColor; String get pattern; String? get material; String? get style; int? get formality; bool get isFavorite; String get status; int get wearCount; DateTime? get lastWornAt; String? get imageUrl;
 /// Create a copy of SavedOutfitItemModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $SavedOutfitItemModelCopyWith<SavedOutfitItemModel> get copyWith => _$SavedOutfi
 @override
 bool operator ==(Object other) {
   final _this = this as SavedOutfitItemModel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedOutfitItemModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.slot, _this.slot) || other.slot == _this.slot)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subcategory, _this.subcategory) || other.subcategory == _this.subcategory)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&(identical(other.secondaryColor, _this.secondaryColor) || other.secondaryColor == _this.secondaryColor)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.material, _this.material) || other.material == _this.material)&&(identical(other.style, _this.style) || other.style == _this.style)&&(identical(other.formality, _this.formality) || other.formality == _this.formality)&&(identical(other.isFavorite, _this.isFavorite) || other.isFavorite == _this.isFavorite)&&(identical(other.wearCount, _this.wearCount) || other.wearCount == _this.wearCount)&&(identical(other.lastWornAt, _this.lastWornAt) || other.lastWornAt == _this.lastWornAt)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SavedOutfitItemModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.slot, _this.slot) || other.slot == _this.slot)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subcategory, _this.subcategory) || other.subcategory == _this.subcategory)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&(identical(other.secondaryColor, _this.secondaryColor) || other.secondaryColor == _this.secondaryColor)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.material, _this.material) || other.material == _this.material)&&(identical(other.style, _this.style) || other.style == _this.style)&&(identical(other.formality, _this.formality) || other.formality == _this.formality)&&(identical(other.isFavorite, _this.isFavorite) || other.isFavorite == _this.isFavorite)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.wearCount, _this.wearCount) || other.wearCount == _this.wearCount)&&(identical(other.lastWornAt, _this.lastWornAt) || other.lastWornAt == _this.lastWornAt)&&(identical(other.imageUrl, _this.imageUrl) || other.imageUrl == _this.imageUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SavedOutfitItemModel;
-  return Object.hash(runtimeType,_this.id,_this.slot,_this.name,_this.category,_this.subcategory,_this.primaryColor,_this.secondaryColor,_this.pattern,_this.material,_this.style,_this.formality,_this.isFavorite,_this.wearCount,_this.lastWornAt,_this.imageUrl);
+  return Object.hash(runtimeType,_this.id,_this.slot,_this.name,_this.category,_this.subcategory,_this.primaryColor,_this.secondaryColor,_this.pattern,_this.material,_this.style,_this.formality,_this.isFavorite,_this.status,_this.wearCount,_this.lastWornAt,_this.imageUrl);
 }
 
 @override
 String toString() {
   final _this = this as SavedOutfitItemModel;
-  return 'SavedOutfitItemModel(id: ${_this.id}, slot: ${_this.slot}, name: ${_this.name}, category: ${_this.category}, subcategory: ${_this.subcategory}, primaryColor: ${_this.primaryColor}, secondaryColor: ${_this.secondaryColor}, pattern: ${_this.pattern}, material: ${_this.material}, style: ${_this.style}, formality: ${_this.formality}, isFavorite: ${_this.isFavorite}, wearCount: ${_this.wearCount}, lastWornAt: ${_this.lastWornAt}, imageUrl: ${_this.imageUrl})';
+  return 'SavedOutfitItemModel(id: ${_this.id}, slot: ${_this.slot}, name: ${_this.name}, category: ${_this.category}, subcategory: ${_this.subcategory}, primaryColor: ${_this.primaryColor}, secondaryColor: ${_this.secondaryColor}, pattern: ${_this.pattern}, material: ${_this.material}, style: ${_this.style}, formality: ${_this.formality}, isFavorite: ${_this.isFavorite}, status: ${_this.status}, wearCount: ${_this.wearCount}, lastWornAt: ${_this.lastWornAt}, imageUrl: ${_this.imageUrl})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $SavedOutfitItemModelCopyWith<$Res>  {
   factory $SavedOutfitItemModelCopyWith(SavedOutfitItemModel value, $Res Function(SavedOutfitItemModel) _then) = _$SavedOutfitItemModelCopyWithImpl;
 @useResult
 $Res call({
- String id, String slot, String name, String category, String? subcategory, String primaryColor, String? secondaryColor, String pattern, String? material, String? style, int? formality, bool isFavorite, int wearCount, DateTime? lastWornAt, String? imageUrl
+ String id, String slot, String name, String category, String? subcategory, String primaryColor, String? secondaryColor, String pattern, String? material, String? style, int? formality, bool isFavorite, String status, int wearCount, DateTime? lastWornAt, String? imageUrl
 });
 
 
@@ -71,7 +71,7 @@ class _$SavedOutfitItemModelCopyWithImpl<$Res>
 
 /// Create a copy of SavedOutfitItemModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slot = null,Object? name = null,Object? category = null,Object? subcategory = freezed,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = freezed,Object? style = freezed,Object? formality = freezed,Object? isFavorite = null,Object? wearCount = null,Object? lastWornAt = freezed,Object? imageUrl = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slot = null,Object? name = null,Object? category = null,Object? subcategory = freezed,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = freezed,Object? style = freezed,Object? formality = freezed,Object? isFavorite = null,Object? status = null,Object? wearCount = null,Object? lastWornAt = freezed,Object? imageUrl = freezed,}) {
   return _then(SavedOutfitItemModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slot: null == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
@@ -85,7 +85,8 @@ as String,material: freezed == material ? _self.material : material // ignore: c
 as String?,style: freezed == style ? _self.style : style // ignore: cast_nullable_to_non_nullable
 as String?,formality: freezed == formality ? _self.formality : formality // ignore: cast_nullable_to_non_nullable
 as int?,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore: cast_nullable_to_non_nullable
-as bool,wearCount: null == wearCount ? _self.wearCount : wearCount // ignore: cast_nullable_to_non_nullable
+as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,wearCount: null == wearCount ? _self.wearCount : wearCount // ignore: cast_nullable_to_non_nullable
 as int,lastWornAt: freezed == lastWornAt ? _self.lastWornAt : lastWornAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -173,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  String status,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SavedOutfitItemModel() when $default != null:
-return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
+return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.status,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
   return orElse();
 
 }
@@ -194,10 +195,10 @@ return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  String status,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)  $default,) {final _that = this;
 switch (_that) {
 case _SavedOutfitItemModel():
-return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
+return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.status,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +215,10 @@ return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slot,  String name,  String category,  String? subcategory,  String primaryColor,  String? secondaryColor,  String pattern,  String? material,  String? style,  int? formality,  bool isFavorite,  String status,  int wearCount,  DateTime? lastWornAt,  String? imageUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _SavedOutfitItemModel() when $default != null:
-return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
+return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.isFavorite,_that.status,_that.wearCount,_that.lastWornAt,_that.imageUrl);case _:
   return null;
 
 }
@@ -229,7 +230,7 @@ return $default(_that.id,_that.slot,_that.name,_that.category,_that.subcategory,
 @JsonSerializable()
 
 class _SavedOutfitItemModel implements SavedOutfitItemModel {
-  const _SavedOutfitItemModel({required this.id, required this.slot, required this.name, required this.category, this.subcategory, required this.primaryColor, this.secondaryColor, required this.pattern, this.material, this.style, this.formality, this.isFavorite = false, this.wearCount = 0, this.lastWornAt, this.imageUrl});
+  const _SavedOutfitItemModel({required this.id, required this.slot, required this.name, required this.category, this.subcategory, required this.primaryColor, this.secondaryColor, required this.pattern, this.material, this.style, this.formality, this.isFavorite = false, this.status = 'ACTIVE', this.wearCount = 0, this.lastWornAt, this.imageUrl});
   factory _SavedOutfitItemModel.fromJson(Map<String, dynamic> json) => _$SavedOutfitItemModelFromJson(json);
 
 @override final  String id;
@@ -244,6 +245,7 @@ class _SavedOutfitItemModel implements SavedOutfitItemModel {
 @override final  String? style;
 @override final  int? formality;
 @override@JsonKey() final  bool isFavorite;
+@override@JsonKey() final  String status;
 @override@JsonKey() final  int wearCount;
 @override final  DateTime? lastWornAt;
 @override final  String? imageUrl;
@@ -261,18 +263,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedOutfitItemModel&&(identical(other.id, id) || other.id == id)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.subcategory, subcategory) || other.subcategory == subcategory)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&(identical(other.secondaryColor, secondaryColor) || other.secondaryColor == secondaryColor)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.material, material) || other.material == material)&&(identical(other.style, style) || other.style == style)&&(identical(other.formality, formality) || other.formality == formality)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.wearCount, wearCount) || other.wearCount == wearCount)&&(identical(other.lastWornAt, lastWornAt) || other.lastWornAt == lastWornAt)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SavedOutfitItemModel&&(identical(other.id, id) || other.id == id)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.subcategory, subcategory) || other.subcategory == subcategory)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&(identical(other.secondaryColor, secondaryColor) || other.secondaryColor == secondaryColor)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.material, material) || other.material == material)&&(identical(other.style, style) || other.style == style)&&(identical(other.formality, formality) || other.formality == formality)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.status, status) || other.status == status)&&(identical(other.wearCount, wearCount) || other.wearCount == wearCount)&&(identical(other.lastWornAt, lastWornAt) || other.lastWornAt == lastWornAt)&&(identical(other.imageUrl, imageUrl) || other.imageUrl == imageUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,slot,name,category,subcategory,primaryColor,secondaryColor,pattern,material,style,formality,isFavorite,wearCount,lastWornAt,imageUrl);
+    return Object.hash(runtimeType,id,slot,name,category,subcategory,primaryColor,secondaryColor,pattern,material,style,formality,isFavorite,status,wearCount,lastWornAt,imageUrl);
 }
 
 @override
 String toString() {
-    return 'SavedOutfitItemModel(id: $id, slot: $slot, name: $name, category: $category, subcategory: $subcategory, primaryColor: $primaryColor, secondaryColor: $secondaryColor, pattern: $pattern, material: $material, style: $style, formality: $formality, isFavorite: $isFavorite, wearCount: $wearCount, lastWornAt: $lastWornAt, imageUrl: $imageUrl)';
+    return 'SavedOutfitItemModel(id: $id, slot: $slot, name: $name, category: $category, subcategory: $subcategory, primaryColor: $primaryColor, secondaryColor: $secondaryColor, pattern: $pattern, material: $material, style: $style, formality: $formality, isFavorite: $isFavorite, status: $status, wearCount: $wearCount, lastWornAt: $lastWornAt, imageUrl: $imageUrl)';
 }
 
 
@@ -283,7 +285,7 @@ abstract mixin class _$SavedOutfitItemModelCopyWith<$Res> implements $SavedOutfi
   factory _$SavedOutfitItemModelCopyWith(_SavedOutfitItemModel value, $Res Function(_SavedOutfitItemModel) _then) = __$SavedOutfitItemModelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String slot, String name, String category, String? subcategory, String primaryColor, String? secondaryColor, String pattern, String? material, String? style, int? formality, bool isFavorite, int wearCount, DateTime? lastWornAt, String? imageUrl
+ String id, String slot, String name, String category, String? subcategory, String primaryColor, String? secondaryColor, String pattern, String? material, String? style, int? formality, bool isFavorite, String status, int wearCount, DateTime? lastWornAt, String? imageUrl
 });
 
 
@@ -300,7 +302,7 @@ class __$SavedOutfitItemModelCopyWithImpl<$Res>
 
 /// Create a copy of SavedOutfitItemModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slot = null,Object? name = null,Object? category = null,Object? subcategory = freezed,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = freezed,Object? style = freezed,Object? formality = freezed,Object? isFavorite = null,Object? wearCount = null,Object? lastWornAt = freezed,Object? imageUrl = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slot = null,Object? name = null,Object? category = null,Object? subcategory = freezed,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = freezed,Object? style = freezed,Object? formality = freezed,Object? isFavorite = null,Object? status = null,Object? wearCount = null,Object? lastWornAt = freezed,Object? imageUrl = freezed,}) {
   return _then(_SavedOutfitItemModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slot: null == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
@@ -314,7 +316,8 @@ as String,material: freezed == material ? _self.material : material // ignore: c
 as String?,style: freezed == style ? _self.style : style // ignore: cast_nullable_to_non_nullable
 as String?,formality: freezed == formality ? _self.formality : formality // ignore: cast_nullable_to_non_nullable
 as int?,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore: cast_nullable_to_non_nullable
-as bool,wearCount: null == wearCount ? _self.wearCount : wearCount // ignore: cast_nullable_to_non_nullable
+as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,wearCount: null == wearCount ? _self.wearCount : wearCount // ignore: cast_nullable_to_non_nullable
 as int,lastWornAt: freezed == lastWornAt ? _self.lastWornAt : lastWornAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,imageUrl: freezed == imageUrl ? _self.imageUrl : imageUrl // ignore: cast_nullable_to_non_nullable
 as String?,

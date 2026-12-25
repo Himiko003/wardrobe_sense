@@ -1,6 +1,21 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadGatewayException,
+  GatewayTimeoutException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Type } from '@google/genai';
-import { GeminiClientService } from './gemini-client.service.js';
+import {
+  GeminiClientService,
+  GeminiEmptyResponseError,
+  GeminiQuotaError,
+  GeminiSafetyBlockedError,
+  GeminiTimeoutError,
+} from './gemini-client.service.js';
 import {
   WardrobeCategory,
   WardrobeOccasion,
@@ -9,7 +24,10 @@ import {
   WardrobeStyle,
 } from '../generated/prisma/enums.js';
 
+export type AiAnalysisSource = 'GEMINI' | 'FALLBACK' | 'MOCK';
+
 export interface ClothingAnalysisResult {
+  analysisSource: AiAnalysisSource;
   category: WardrobeCategory;
   subcategory: string;
   name: string;
@@ -36,14 +54,16 @@ export class ClothingAnalyzerService {
     mimeType: string,
   ): Promise<ClothingAnalysisResult> {
     if (!this.geminiClient.isConfigured || !this.geminiClient.genAi) {
-      this.logger.log('Gemini client unavailable, using heuristic fallback analyzer');
-      return this.heuristicFallback(imageBuffer, mimeType);
+      this.logger.log(
+        'Gemini client unavailable, returning transparent FALLBACK estimate',
+      );
+      return this.heuristicFallback();
     }
 
     try {
       const prompt = `Analyze this clothing garment image and detect structured fashion attributes.
-Determine the exact garment category, subcategory, primary color, secondary color (if any), pattern, material, style, formality rating (1=very casual, 2=casual/streetwear, 3=smart casual, 4=business/formal, 5=black tie), seasons, and appropriate occasions.
-Generate an aesthetic item title and concise editorial styling notes.`;
+Determine the garment category, subcategory, primary color, secondary color (if any), pattern, likely material (leave empty string "" if material cannot be inferred visually), style, formality rating (1=very casual, 2=casual/streetwear, 3=smart casual, 4=business/formal, 5=black tie), seasons, and appropriate occasions.
+Generate an editorial item title and concise styling notes.`;
 
       const contents = [
         {
@@ -63,6 +83,8 @@ Generate an aesthetic item title and concise editorial styling notes.`;
       const response = await this.geminiClient.generateContent({
         contents,
         config: {
+          temperature: 0.2,
+          maxOutputTokens: 512,
           responseMimeType: 'application/json',
           responseJsonSchema: {
             type: Type.OBJECT,
@@ -80,7 +102,8 @@ Generate an aesthetic item title and concise editorial styling notes.`;
               },
               subcategory: {
                 type: Type.STRING,
-                description: 'Specific subcategory like T-Shirt, Chinos, Denim Jacket, Sneakers',
+                description:
+                  'Specific subcategory like T-Shirt, Chinos, Denim Jacket, Sneakers',
               },
               name: {
                 type: Type.STRING,
@@ -88,7 +111,8 @@ Generate an aesthetic item title and concise editorial styling notes.`;
               },
               primaryColor: {
                 type: Type.STRING,
-                description: 'Dominant lowercase color name (e.g. black, navy, white, beige, olive, grey)',
+                description:
+                  'Dominant lowercase color name (e.g. black, navy, white, beige, olive, grey)',
               },
               secondaryColor: {
                 type: Type.STRING,
@@ -100,43 +124,38 @@ Generate an aesthetic item title and concise editorial styling notes.`;
                   'SOLID',
                   'STRIPED',
                   'CHECKED',
-                  'PLAID',
-                  'GRAPHIC',
                   'FLORAL',
-                  'CAMOUFLAGE',
-                  'ABSTRACT',
-                  'COLORBLOCK',
+                  'GRAPHIC',
+                  'TEXTURED',
                   'OTHER',
                 ],
               },
               material: {
                 type: Type.STRING,
-                description: 'Fabric composition e.g. Cotton, Denim, Wool, Linen, Leather, Nylon',
+                description:
+                  'Visually inferred fabric/material or empty string if uncertain',
               },
               style: {
                 type: Type.STRING,
                 enum: [
                   'CASUAL',
-                  'SMART_CASUAL',
                   'FORMAL',
                   'STREETWEAR',
+                  'MINIMALIST',
                   'SPORTY',
-                  'MINIMAL',
                   'VINTAGE',
-                  'WORKWEAR',
-                  'PREPPY',
-                  'OTHER',
+                  'CHIC',
                 ],
               },
               formality: {
                 type: Type.INTEGER,
-                description: 'Formality score between 1 and 5',
+                description: 'Formality rating 1-5',
               },
               seasons: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.STRING,
-                  enum: ['ALL_SEASON', 'SPRING', 'SUMMER', 'AUTUMN', 'WINTER'],
+                  enum: ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER', 'ALL_SEASON'],
                 },
               },
               occasions: {
@@ -144,27 +163,24 @@ Generate an aesthetic item title and concise editorial styling notes.`;
                 items: {
                   type: Type.STRING,
                   enum: [
-                    'CAMPUS',
                     'CASUAL',
+                    'CAMPUS',
                     'WORK',
                     'DINNER',
-                    'FORMAL_EVENT',
                     'PARTY',
                     'SPORT',
                     'TRAVEL',
-                    'OUTDOOR',
                     'DAILY',
-                    'OTHER',
                   ],
                 },
               },
               confidence: {
                 type: Type.NUMBER,
-                description: 'Confidence between 0.0 and 1.0',
+                description: 'Model heuristic confidence 0.0 to 1.0',
               },
               notes: {
                 type: Type.STRING,
-                description: 'Styling rationale or description',
+                description: 'Concise editorial description',
               },
             },
             required: [
@@ -173,103 +189,163 @@ Generate an aesthetic item title and concise editorial styling notes.`;
               'name',
               'primaryColor',
               'pattern',
-              'material',
               'style',
               'formality',
               'seasons',
               'occasions',
-              'confidence',
               'notes',
             ],
           },
         },
       });
 
-      const text = response.text;
+      const text = response?.text;
       if (!text) {
-        throw new Error('Gemini returned empty text response');
+        throw new GeminiEmptyResponseError();
       }
 
-      const parsed = JSON.parse(text);
-      return this.sanitizeResult(parsed);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new BadGatewayException(
+          'AI returned malformed clothing analysis output.',
+        );
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new BadGatewayException(
+          'AI returned unexpected structured analysis format.',
+        );
+      }
+
+      return this.sanitizeResult(parsed as Record<string, unknown>);
     } catch (error) {
-      this.logger.error('Gemini vision analysis failed, using fallback', error);
-      return this.heuristicFallback(imageBuffer, mimeType);
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      if (error instanceof GeminiSafetyBlockedError) {
+        throw new UnprocessableEntityException(
+          'This image could not be analyzed due to AI safety filters. You can enter the details manually.',
+        );
+      }
+      if (error instanceof GeminiTimeoutError) {
+        throw new GatewayTimeoutException(
+          'AI clothing analysis timed out. Please retry or enter details manually.',
+        );
+      }
+      if (error instanceof GeminiQuotaError) {
+        throw new HttpException(
+          'AI clothing analysis rate limit reached. Please wait a moment or enter details manually.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      if (error instanceof GeminiEmptyResponseError) {
+        throw new BadGatewayException(
+          'AI returned an empty clothing analysis response. Please retry or enter details manually.',
+        );
+      }
+
+      this.logger.error('Gemini vision analysis failed', error);
+      throw new ServiceUnavailableException(
+        'AI clothing analysis is temporarily unavailable. Please retry or enter details manually.',
+      );
     }
   }
 
-  private sanitizeResult(raw: Record<string, any>): ClothingAnalysisResult {
+  sanitizeResult(raw: Record<string, unknown>): ClothingAnalysisResult {
     const validCategories = Object.values(WardrobeCategory);
-    const category = validCategories.includes(raw.category)
+    const category = validCategories.includes(raw.category as WardrobeCategory)
       ? (raw.category as WardrobeCategory)
       : WardrobeCategory.TOPS;
 
     const validPatterns = Object.values(WardrobePattern);
-    const pattern = validPatterns.includes(raw.pattern)
+    const pattern = validPatterns.includes(raw.pattern as WardrobePattern)
       ? (raw.pattern as WardrobePattern)
       : WardrobePattern.SOLID;
 
     const validStyles = Object.values(WardrobeStyle);
-    const style = validStyles.includes(raw.style)
+    const style = validStyles.includes(raw.style as WardrobeStyle)
       ? (raw.style as WardrobeStyle)
       : WardrobeStyle.CASUAL;
 
     const validSeasons = Object.values(WardrobeSeason);
     const seasons = Array.isArray(raw.seasons)
-      ? raw.seasons.filter((s: any) => validSeasons.includes(s))
+      ? raw.seasons.filter((s): s is WardrobeSeason =>
+          validSeasons.includes(s as WardrobeSeason),
+        )
       : [WardrobeSeason.ALL_SEASON];
 
     const validOccasions = Object.values(WardrobeOccasion);
     const occasions = Array.isArray(raw.occasions)
-      ? raw.occasions.filter((o: any) => validOccasions.includes(o))
+      ? raw.occasions.filter((o): o is WardrobeOccasion =>
+          validOccasions.includes(o as WardrobeOccasion),
+        )
       : [WardrobeOccasion.CASUAL];
 
     const formality =
-      typeof raw.formality === 'number'
+      typeof raw.formality === 'number' && Number.isFinite(raw.formality)
         ? Math.min(Math.max(Math.round(raw.formality), 1), 5)
         : 2;
 
     const confidence =
-      typeof raw.confidence === 'number'
+      typeof raw.confidence === 'number' && Number.isFinite(raw.confidence)
         ? Math.min(Math.max(raw.confidence, 0.1), 1.0)
-        : 0.92;
+        : 0;
+
+    const rawSubcategory =
+      typeof raw.subcategory === 'string' ? raw.subcategory.trim() : '';
+    const rawPrimaryColor =
+      typeof raw.primaryColor === 'string'
+        ? raw.primaryColor.toLowerCase().trim()
+        : '';
+    const rawName = typeof raw.name === 'string' ? raw.name.trim() : '';
+    const rawMaterial =
+      typeof raw.material === 'string' ? raw.material.trim() : '';
+    const rawNotes = typeof raw.notes === 'string' ? raw.notes.trim() : '';
 
     return {
+      analysisSource: 'GEMINI',
       category,
-      subcategory: String(raw.subcategory || 'Garment').trim(),
-      name: String(raw.name || `${raw.primaryColor || 'Classic'} ${raw.subcategory || 'Piece'}`).trim(),
-      primaryColor: String(raw.primaryColor || 'black').toLowerCase().trim(),
-      secondaryColor: raw.secondaryColor ? String(raw.secondaryColor).toLowerCase().trim() : null,
+      subcategory: rawSubcategory || 'Garment',
+      name:
+        rawName ||
+        `${rawPrimaryColor || 'Classic'} ${rawSubcategory || 'Piece'}`.trim(),
+      primaryColor: rawPrimaryColor || 'black',
+      secondaryColor:
+        typeof raw.secondaryColor === 'string' &&
+        raw.secondaryColor.trim().length > 0 &&
+        raw.secondaryColor.trim().toLowerCase() !== 'null'
+          ? raw.secondaryColor.toLowerCase().trim()
+          : null,
       pattern,
-      material: String(raw.material || 'Cotton').trim(),
+      material: rawMaterial,
       style,
       formality,
       seasons: seasons.length > 0 ? seasons : [WardrobeSeason.ALL_SEASON],
       occasions: occasions.length > 0 ? occasions : [WardrobeOccasion.CASUAL],
       confidence,
-      notes: String(raw.notes || 'Versatile essential piece suitable for everyday rotation.').trim(),
+      notes: rawNotes,
     };
   }
 
-  private heuristicFallback(
-    _imageBuffer: Buffer,
-    _mimeType: string,
-  ): ClothingAnalysisResult {
+  private heuristicFallback(): ClothingAnalysisResult {
     return {
+      analysisSource: 'FALLBACK',
       category: WardrobeCategory.TOPS,
       subcategory: 'T-Shirt',
-      name: 'Essential Cotton Crewneck',
+      name: 'Casual Top Estimate',
       primaryColor: 'black',
       secondaryColor: null,
       pattern: WardrobePattern.SOLID,
-      material: '100% Cotton',
+      material: '',
       style: WardrobeStyle.CASUAL,
       formality: 2,
-      seasons: [WardrobeSeason.ALL_SEASON, WardrobeSeason.SUMMER],
-      occasions: [WardrobeOccasion.CASUAL, WardrobeOccasion.CAMPUS, WardrobeOccasion.DAILY],
-      confidence: 0.88,
-      notes: 'Clean minimalist profile with versatile layering capability.',
+      seasons: [WardrobeSeason.ALL_SEASON],
+      occasions: [WardrobeOccasion.CASUAL],
+      confidence: 0,
+      notes:
+        'Local fallback estimate because AI Vision is not configured. Review and edit attributes manually.',
     };
   }
 }
-

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../design/tokens/app_colors.dart';
+import '../../../design/tokens/app_typography.dart';
 
 /// Luxury Editorial Section Header.
 ///
@@ -59,10 +59,10 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Text(
                   actionLabel!.toUpperCase(),
-                  style: GoogleFonts.dmMono(
-                    fontSize: 11,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w600,
+                  style: AppType.label(
+                    size: 11,
+                    tracking: 1.2,
+                    weight: FontWeight.w600,
                     color: AppColors.deepLuxuryAccent,
                   ),
                 ),
@@ -91,10 +91,10 @@ class SectionHeader extends StatelessWidget {
               if (overline != null && overline!.trim().isNotEmpty) ...[
                 Text(
                   overline!.toUpperCase(),
-                  style: GoogleFonts.dmMono(
-                    fontSize: 10,
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w600,
+                  style: AppType.label(
+                    size: 10,
+                    tracking: 1.4,
+                    weight: FontWeight.w600,
                     color: AppColors.secondaryMutedText,
                   ),
                 ),
@@ -102,9 +102,9 @@ class SectionHeader extends StatelessWidget {
               ],
               Text(
                 title,
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w600,
+                style: AppType.heading(
+                  26,
+                  weight: FontWeight.w600,
                   height: 1.08,
                   letterSpacing: -0.3,
                   color: AppColors.primaryTypographyInk,

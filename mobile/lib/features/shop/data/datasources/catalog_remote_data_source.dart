@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../models/brand_model.dart';
@@ -5,6 +7,7 @@ import '../models/category_model.dart';
 import '../models/product_compatibility_model.dart';
 import '../models/product_list_response_model.dart';
 import '../models/product_model.dart';
+import '../models/product_review_model.dart';
 import '../models/wishlist_item_model.dart';
 
 abstract interface class CatalogRemoteDataSource {
@@ -35,6 +38,25 @@ abstract interface class CatalogRemoteDataSource {
   Future<void> addToWishlist(String productId);
 
   Future<void> removeFromWishlist(String productId);
+
+  Future<ProductReviewsSummaryModel> getProductReviews(
+    String idOrSlug, {
+    String? orderId,
+  });
+
+  Future<ProductReviewModel> createProductReview({
+    required String idOrSlug,
+    required int rating,
+    String? orderId,
+    String? comment,
+    List<String> photoUrls = const <String>[],
+  });
+
+  Future<String> uploadReviewPhoto({
+    required Uint8List bytes,
+    required String filename,
+    String mimeType = 'image/jpeg',
+  });
 }
 
 final class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
@@ -149,6 +171,62 @@ final class DioCatalogRemoteDataSource implements CatalogRemoteDataSource {
       '/wishlist/$productId',
       data: <String, dynamic>{},
     );
+  }
+
+  @override
+  Future<ProductReviewsSummaryModel> getProductReviews(
+    String idOrSlug, {
+    String? orderId,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/catalog/products/$idOrSlug/reviews',
+      queryParameters: <String, dynamic>{
+        if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
+      },
+    );
+    return ProductReviewsSummaryModel.fromJson(response.data!);
+  }
+
+  @override
+  Future<ProductReviewModel> createProductReview({
+    required String idOrSlug,
+    required int rating,
+    String? orderId,
+    String? comment,
+    List<String> photoUrls = const <String>[],
+  }) async {
+    final payload = <String, dynamic>{
+      'rating': rating,
+      if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
+      if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+      if (photoUrls.isNotEmpty) 'photoUrls': photoUrls,
+    };
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/catalog/products/$idOrSlug/reviews',
+      data: payload,
+    );
+    final reviewJson = response.data!['review'] as Map<String, dynamic>;
+    return ProductReviewModel.fromJson(reviewJson);
+  }
+
+  @override
+  Future<String> uploadReviewPhoto({
+    required Uint8List bytes,
+    required String filename,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: filename,
+        contentType: DioMediaType.parse(mimeType),
+      ),
+    });
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/catalog/reviews/upload-photo',
+      data: formData,
+    );
+    return (response.data?['imageUrl'] as String?) ?? '';
   }
 }
 

@@ -11,10 +11,11 @@ abstract final class AppMotion {
   static bool ambient(BuildContext context) =>
       ambientEnabled && !MediaQuery.disableAnimationsOf(context);
 
-  static const Duration fast = Duration(milliseconds: 180);
-  static const Duration base = Duration(milliseconds: 420);
-  static const Duration slow = Duration(milliseconds: 760);
-  static const Duration hero = Duration(milliseconds: 1100);
+  static const Duration fast = Duration(milliseconds: 160);
+  static const Duration nav = Duration(milliseconds: 220);
+  static const Duration base = Duration(milliseconds: 320);
+  static const Duration slow = Duration(milliseconds: 520);
+  static const Duration hero = Duration(milliseconds: 760);
 
   /// Fast start, long soft landing. The signature curve of the app.
   static const Curve expoOut = Cubic(0.16, 1, 0.3, 1);
@@ -34,3 +35,17 @@ abstract final class AppSpace {
   static const double gutter = 20;
 }
 
+/// Standardized corner radii (structural crispness with selective pill usage).
+abstract final class AppRadius {
+  /// Buttons, inputs, standard editorial cards, status tags.
+  static const double xs = 4;
+
+  /// Dialogs, profile cards, featured containers.
+  static const double sm = 8;
+
+  /// Modal sheets, floating dock container.
+  static const double md = 12;
+
+  /// Circular avatars, icon circles, segmented dock capsule only.
+  static const double pill = 999;
+}

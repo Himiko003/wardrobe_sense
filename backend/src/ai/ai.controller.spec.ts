@@ -40,15 +40,21 @@ describe('AiController', () => {
   });
 
   it('should handle base64 image analysis payload', async () => {
+    const validJpegBytes = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      Buffer.alloc(32, 0x11),
+    ]);
     const fakeReq: any = {
       isMultipart: () => false,
+      headers: { 'content-type': 'application/json' },
+      body: {
+        imageBase64: validJpegBytes.toString('base64'),
+        mimeType: 'image/jpeg',
+      },
       auth: { userId: 'user-1' },
     };
 
-    const result = await controller.analyzeClothing(fakeReq, {
-      imageBase64: 'fakeBase64String',
-      mimeType: 'image/jpeg',
-    });
+    const result = await controller.analyzeClothing(fakeReq);
 
     expect(mockClothingAnalyzer.analyzeClothing).toHaveBeenCalled();
     expect(result.category).toBe(WardrobeCategory.TOPS);

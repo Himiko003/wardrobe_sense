@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -20,7 +21,7 @@ export class CheckoutController {
 
   @Get('shipping-options/:addressId')
   async getShippingOptions(
-    @Param('addressId') addressId: string,
+    @Param('addressId', new ParseUUIDPipe()) addressId: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.checkoutService.getShippingOptions(req.auth.userId, addressId);

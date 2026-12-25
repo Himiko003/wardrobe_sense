@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:wardrobe_sense/design/design.dart';
+import 'package:wardrobe_sense/features/shop/presentation/providers/shop_providers.dart';
+import 'package:wardrobe_sense/features/stylist/presentation/providers/stylist_providers.dart';
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_enums.dart';
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_item_model.dart';
 import 'package:wardrobe_sense/features/wardrobe/presentation/providers/wardrobe_providers.dart';
@@ -269,9 +271,26 @@ class _WardrobeItemEditScreenState
               spacing: 8,
               runSpacing: 8,
               children: WardrobeSeason.values.map((season) {
+                final selected = _seasons.contains(season);
                 return FilterChip(
                   label: Text(_label(season.name)),
-                  selected: _seasons.contains(season),
+                  selected: selected,
+                  selectedColor: AppColors.deepLuxuryAccent,
+                  backgroundColor: AppColors.secondarySurface,
+                  checkmarkColor: AppColors.primaryCanvas,
+                  side: BorderSide(
+                    color: selected
+                        ? AppColors.deepLuxuryAccent
+                        : AppColors.hairlineDivider,
+                  ),
+                  labelStyle: AppType.label(
+                    size: 11,
+                    color: selected
+                        ? AppColors.primaryCanvas
+                        : AppColors.primaryTypographyInk,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    tracking: 0.6,
+                  ),
                   onSelected: _isSaving
                       ? null
                       : (selected) {
@@ -292,9 +311,26 @@ class _WardrobeItemEditScreenState
               spacing: 8,
               runSpacing: 8,
               children: WardrobeOccasion.values.map((occasion) {
+                final selected = _occasions.contains(occasion);
                 return FilterChip(
                   label: Text(_label(occasion.name)),
-                  selected: _occasions.contains(occasion),
+                  selected: selected,
+                  selectedColor: AppColors.deepLuxuryAccent,
+                  backgroundColor: AppColors.secondarySurface,
+                  checkmarkColor: AppColors.primaryCanvas,
+                  side: BorderSide(
+                    color: selected
+                        ? AppColors.deepLuxuryAccent
+                        : AppColors.hairlineDivider,
+                  ),
+                  labelStyle: AppType.label(
+                    size: 11,
+                    color: selected
+                        ? AppColors.primaryCanvas
+                        : AppColors.primaryTypographyInk,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    tracking: 0.6,
+                  ),
                   onSelected: _isSaving
                       ? null
                       : (selected) {
@@ -411,16 +447,11 @@ class _WardrobeItemEditScreenState
               ),
             ),
             const SizedBox(height: 24),
-            FilledButton.icon(
+            AppButton(
+              label: _isSaving ? 'Saving...' : 'Save changes',
+              icon: _isSaving ? null : Icons.save_outlined,
+              isLoading: _isSaving,
               onPressed: _isSaving ? null : _save,
-              icon: _isSaving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(_isSaving ? 'Saving...' : 'Save changes'),
             ),
             const SizedBox(height: 24),
           ],
@@ -490,9 +521,13 @@ class _WardrobeItemEditScreenState
         changes: changes,
       );
 
-ref.invalidate(
+      ref.invalidate(
         wardrobeListControllerProvider(widget.userId),
       );
+      ref.invalidate(wardrobeGapsProvider);
+      ref.invalidate(outfitGeneratorProvider);
+      ref.invalidate(productCompatibilityProvider);
+      ref.invalidate(recommendedProductsProvider);
 
       if (!mounted) {
         return;

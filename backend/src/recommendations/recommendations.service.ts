@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -124,9 +123,27 @@ export class RecommendationsService {
       now: new Date(),
     };
 
+    const storedPrefs = this.prisma.userStylePreference
+      ? await this.prisma.userStylePreference.findUnique({
+          where: { userId },
+          select: {
+            preferredStyles: true,
+            preferredColors: true,
+            occasions: true,
+          },
+        })
+      : null;
+
     const preferences: UserStylePreferences = {
-      preferredStyles: input.preferredStyles ?? [],
-      preferredColors: input.preferredColors ?? [],
+      preferredStyles:
+        input.preferredStyles && input.preferredStyles.length > 0
+          ? input.preferredStyles
+          : (storedPrefs?.preferredStyles ?? []),
+      preferredColors:
+        input.preferredColors && input.preferredColors.length > 0
+          ? input.preferredColors
+          : (storedPrefs?.preferredColors ?? []),
+      preferredOccasions: storedPrefs?.occasions ?? [],
     };
 
     const engineRecommendations = generateOutfits(

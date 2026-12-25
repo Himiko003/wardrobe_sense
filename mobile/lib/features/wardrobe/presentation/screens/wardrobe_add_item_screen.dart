@@ -1,22 +1,33 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/localization/l10n_extension.dart';
+import '../../../../core/network/api_exceptions.dart';
 import '../../../../design/design.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../ai/data/models/clothing_analysis_model.dart';
 import '../../../ai/presentation/providers/ai_providers.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../shop/presentation/providers/shop_providers.dart';
+import '../../../stylist/presentation/providers/stylist_providers.dart';
 import '../../data/models/create_wardrobe_item_request.dart';
 import '../../data/models/wardrobe_enums.dart';
 import '../providers/wardrobe_providers.dart';
+
+enum _AiAnalysisStatus {
+  idle,
+  analyzing,
+  aiSuccess,
+  fallback,
+  failure,
+}
 
 class WardrobeAddItemScreen extends ConsumerStatefulWidget {
   const WardrobeAddItemScreen({
@@ -36,7 +47,11 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
   final _imagePicker = ImagePicker();
 
   XFile? _selectedImage;
+  bool _showPhotoRequiredError = false;
   bool _isAnalyzingImage = false;
+  _AiAnalysisStatus _aiStatus = _AiAnalysisStatus.idle;
+  String? _aiErrorMessage;
+  int _analysisRequestId = 0;
 
   late final TextEditingController _nameController;
   late final TextEditingController _subcategoryController;
@@ -120,37 +135,16 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
       );
 
       if (picked != null) {
+        final requestId = ++_analysisRequestId;
         setState(() {
           _selectedImage = picked;
+          _showPhotoRequiredError = false;
           _isAnalyzingImage = true;
+          _aiStatus = _AiAnalysisStatus.analyzing;
+          _aiErrorMessage = null;
         });
 
-        try {
-          final analysis = await ref
-              .read(aiRepositoryProvider)
-              .analyzeClothing(
-                filePath: picked.path,
-                filename: picked.name,
-              );
-
-          if (mounted) {
-            setState(() {
-              _applyAiAnalysis(analysis);
-              _isAnalyzingImage = false;
-            });
-          }
-        } catch (err) {
-          debugPrint('AI vision analysis error: $err');
-          if (mounted) {
-            setState(() {
-              _isAnalyzingImage = false;
-              if (_nameController.text.trim().isEmpty) {
-                final sub = _categorySubcategories[_category]?.first ?? 'Item';
-                _nameController.text = '${_primaryColorController.text} $sub';
-              }
-            });
-          }
-        }
+        await _runClothingAnalysis(picked, requestId);
       }
     } catch (e) {
       if (mounted) {
@@ -161,20 +155,104 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
     }
   }
 
+  Future<void> _retryAiAnalysis() async {
+    final image = _selectedImage;
+    if (image == null || _isAnalyzingImage) return;
+
+    final requestId = ++_analysisRequestId;
+    setState(() {
+      _isAnalyzingImage = true;
+      _aiStatus = _AiAnalysisStatus.analyzing;
+      _aiErrorMessage = null;
+    });
+
+    await _runClothingAnalysis(image, requestId);
+  }
+
+  Future<void> _runClothingAnalysis(XFile picked, int requestId) async {
+    try {
+      final analysis = await ref.read(aiRepositoryProvider).analyzeClothing(
+            filePath: picked.path,
+            filename: picked.name,
+          );
+
+      if (!mounted || requestId != _analysisRequestId) return;
+
+      final source = analysis.analysisSource.trim().toUpperCase();
+      setState(() {
+        _applyAiAnalysis(analysis);
+        _isAnalyzingImage = false;
+        _aiStatus = source == 'GEMINI'
+            ? _AiAnalysisStatus.aiSuccess
+            : _AiAnalysisStatus.fallback;
+        _aiErrorMessage = null;
+      });
+    } catch (err) {
+      debugPrint('AI vision analysis error: $err');
+      if (!mounted || requestId != _analysisRequestId) return;
+
+      setState(() {
+        _isAnalyzingImage = false;
+        _aiStatus = _AiAnalysisStatus.failure;
+        _aiErrorMessage = _formatAiErrorMessage(err);
+      });
+    }
+  }
+
+  String _formatSubmitErrorMessage(Object error) {
+    if (error is ApiException) {
+      return error.message;
+    }
+    if (error is DioException) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode != null) {
+        return ApiException.fromResponseData(
+          statusCode,
+          error.response?.data,
+        ).message;
+      }
+      return 'Unable to reach server. Please check your connection.';
+    }
+    return error.toString();
+  }
+
+  String _formatAiErrorMessage(Object error) {
+    if (error is ApiException) {
+      return error.message;
+    }
+    if (error is DioException) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode != null) {
+        return ApiException.fromResponseData(
+          statusCode,
+          error.response?.data,
+        ).message;
+      }
+      return 'Unable to reach AI clothing analyzer. You can retry or enter metadata manually.';
+    }
+    return 'AI clothing analysis could not be completed. You can retry or enter metadata manually.';
+  }
+
   void _applyAiAnalysis(ClothingAnalysisModel analysis) {
-    if (analysis.name.isNotEmpty) {
+    if (_nameController.text.trim().isEmpty && analysis.name.isNotEmpty) {
       _nameController.text = analysis.name;
     }
-    if (analysis.subcategory.isNotEmpty) {
+    if (_subcategoryController.text.trim().isEmpty &&
+        analysis.subcategory.isNotEmpty) {
       _subcategoryController.text = analysis.subcategory;
     }
-    if (analysis.primaryColor.isNotEmpty) {
+    if ((_primaryColorController.text.trim().isEmpty ||
+            _primaryColorController.text.trim() == 'Black') &&
+        analysis.primaryColor.isNotEmpty) {
       _primaryColorController.text = analysis.primaryColor;
     }
-    if (analysis.secondaryColor != null && analysis.secondaryColor!.isNotEmpty) {
+    if (_secondaryColorController.text.trim().isEmpty &&
+        analysis.secondaryColor != null &&
+        analysis.secondaryColor!.isNotEmpty) {
       _secondaryColorController.text = analysis.secondaryColor!;
     }
-    if (analysis.material.isNotEmpty) {
+    if (_materialController.text.trim().isEmpty &&
+        analysis.material.isNotEmpty) {
       _materialController.text = analysis.material;
     }
 
@@ -311,7 +389,20 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
+    final hasPhoto = _selectedImage != null;
+    final formValid = _formKey.currentState!.validate();
+    if (!hasPhoto) {
+      setState(() => _showPhotoRequiredError = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 3),
+          content: Text('Please add a garment photo before saving.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+    if (!formValid) {
       return;
     }
 
@@ -333,6 +424,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
       final priceText = _purchasePriceController.text.trim();
       final price = priceText.isEmpty ? null : priceText.replaceAll(',', '.');
 
+      final currencyText = _currencyController.text.trim().toUpperCase();
       final request = CreateWardrobeItemRequest(
         name: _nameController.text.trim(),
         category: _category,
@@ -358,14 +450,22 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
             ? null
             : _brandController.text.trim(),
         purchasePrice: price,
-        currency: _currencyController.text.trim().toUpperCase(),
+        currency: currencyText.isEmpty ? null : currencyText,
         purchaseDate: _purchaseDate,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
       );
 
-      final created = await repository.createItem(request);
+      var created = await repository.createItem(request);
+
+      if (_isFavorite && !created.isFavorite) {
+        created = await repository.updateItem(
+          userId: effectiveUserId,
+          itemId: created.id,
+          changes: const <String, dynamic>{'isFavorite': true},
+        );
+      }
 
       // If an image was selected, upload it
       if (_selectedImage != null) {
@@ -382,8 +482,12 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
         }
       }
 
-      // Invalidate wardrobe list controller to refresh cache
+      // Invalidate wardrobe list, gaps, and outfit generator caches
       ref.invalidate(wardrobeListControllerProvider(effectiveUserId));
+      ref.invalidate(wardrobeGapsProvider);
+      ref.invalidate(outfitGeneratorProvider);
+      ref.invalidate(productCompatibilityProvider);
+      ref.invalidate(recommendedProductsProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -396,10 +500,12 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final message = _formatSubmitErrorMessage(e);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to add item: $e'),
-            backgroundColor: Colors.red.shade800,
+            duration: const Duration(seconds: 4),
+            content: Text('Failed to add item: $message'),
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -427,11 +533,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
         ),
         title: Text(
           context.l10n.addGarmentTitle,
-          style: GoogleFonts.cormorantGaramond(
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            color: AppColors.deepOlive,
-          ),
+          style: AppType.heading(22, weight: FontWeight.w600, color: AppColors.deepOlive),
         ),
       ),
       body: Form(
@@ -440,7 +542,33 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           children: [
             // Image Upload Section
-            _buildImagePicker(theme),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildImagePicker(theme),
+                if (_showPhotoRequiredError && _selectedImage == null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 16,
+                        color: AppColors.danger,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Garment photo is required',
+                        style: AppType.body(
+                          12.5,
+                          color: AppColors.danger,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 24),
 
             // AI Insight Banner (when image picked)
@@ -632,6 +760,22 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                 return FilterChip(
                   label: Text(_label(season.name)),
                   selected: selected,
+                  selectedColor: AppColors.deepLuxuryAccent,
+                  backgroundColor: AppColors.secondarySurface,
+                  checkmarkColor: AppColors.primaryCanvas,
+                  side: BorderSide(
+                    color: selected
+                        ? AppColors.deepLuxuryAccent
+                        : AppColors.hairlineDivider,
+                  ),
+                  labelStyle: AppType.label(
+                    size: 11,
+                    color: selected
+                        ? AppColors.primaryCanvas
+                        : AppColors.primaryTypographyInk,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    tracking: 0.6,
+                  ),
                   onSelected: _isSubmitting
                       ? null
                       : (val) {
@@ -661,6 +805,22 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                 return FilterChip(
                   label: Text(_label(occ.name)),
                   selected: selected,
+                  selectedColor: AppColors.deepLuxuryAccent,
+                  backgroundColor: AppColors.secondarySurface,
+                  checkmarkColor: AppColors.primaryCanvas,
+                  side: BorderSide(
+                    color: selected
+                        ? AppColors.deepLuxuryAccent
+                        : AppColors.hairlineDivider,
+                  ),
+                  labelStyle: AppType.label(
+                    size: 11,
+                    color: selected
+                        ? AppColors.primaryCanvas
+                        : AppColors.primaryTypographyInk,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    tracking: 0.6,
+                  ),
                   onSelected: _isSubmitting
                       ? null
                       : (val) {
@@ -729,8 +889,17 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
                       labelText: 'Currency',
+                      hintText: 'IDR',
                       border: OutlineInputBorder(),
                     ),
+                    validator: (value) {
+                      final trimmed = (value ?? '').trim().toUpperCase();
+                      if (trimmed.isEmpty) return null;
+                      if (!RegExp(r'^[A-Z]{3}$').hasMatch(trimmed)) {
+                        return 'Use 3 letters (e.g. IDR)';
+                      }
+                      return null;
+                    },
                   ),
                 ),
               ],
@@ -801,11 +970,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
               children: [
                 Text(
                   'Select Category',
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepOlive,
-                  ),
+                  style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -862,11 +1027,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
               children: [
                 Text(
                   'Select Primary Color',
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepOlive,
-                  ),
+                  style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -930,11 +1091,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
             children: [
               Text(
                 'Edit Garment Material',
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.deepOlive,
-                ),
+                style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -970,24 +1127,14 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                 }).toList(),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.deepOlive,
-                    foregroundColor: AppColors.warmIvory,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _materialController.text = tempCtrl.text;
-                    });
-                    Navigator.of(ctx).pop();
-                  },
-                  child: const Text('Save Material'),
-                ),
+              PrimaryButton(
+                label: 'Save Material',
+                onPressed: () {
+                  setState(() {
+                    _materialController.text = tempCtrl.text;
+                  });
+                  Navigator.of(ctx).pop();
+                },
               ),
             ],
           ),
@@ -1015,11 +1162,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                   children: [
                     Text(
                       'Select Suitable Seasons',
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.deepOlive,
-                      ),
+                      style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                     ),
                     const SizedBox(height: 16),
                     Wrap(
@@ -1032,6 +1175,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                           selected: selected,
                           selectedColor: AppColors.sageSurfaceTint,
                           backgroundColor: AppColors.warmStone,
+                          checkmarkColor: AppColors.deepOlive,
                           labelStyle: TextStyle(
                             color: selected ? AppColors.deepOlive : AppColors.botanicalCharcoal,
                             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -1081,11 +1225,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                   children: [
                     Text(
                       'Select Suitable Occasions',
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.deepOlive,
-                      ),
+                      style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                     ),
                     const SizedBox(height: 16),
                     Wrap(
@@ -1098,6 +1238,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                           selected: selected,
                           selectedColor: AppColors.sageSurfaceTint,
                           backgroundColor: AppColors.warmStone,
+                          checkmarkColor: AppColors.deepOlive,
                           labelStyle: TextStyle(
                             color: selected ? AppColors.deepOlive : AppColors.botanicalCharcoal,
                             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -1145,11 +1286,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
               children: [
                 Text(
                   'Formality Calibration',
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepOlive,
-                  ),
+                  style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                 ),
                 const SizedBox(height: 16),
                 ...[1, 2, 3, 4, 5].map((lvl) {
@@ -1157,11 +1294,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                   return ListTile(
                     title: Text(
                       _formalityLabel(lvl),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: isSel ? FontWeight.w700 : FontWeight.w400,
-                        color: isSel ? AppColors.deepOlive : AppColors.botanicalCharcoal,
-                      ),
+                      style: AppType.body(14, weight: isSel ? FontWeight.w700 : FontWeight.w400, color: isSel ? AppColors.deepOlive : AppColors.botanicalCharcoal),
                     ),
                     trailing: isSel
                         ? const Icon(Icons.check, color: AppColors.deepOlive)
@@ -1181,6 +1314,35 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
   }
 
   void _showConfidenceInfoSheet() {
+    final (badgeTitle, heading, body) = switch (_aiStatus) {
+      _AiAnalysisStatus.aiSuccess => (
+          'AI ANALYZED • GEMINI',
+          'AI-Assisted Attribute Suggestions',
+          'Attributes were suggested from the uploaded garment photo. Please review and refine any pill or field—especially material and sizing—before saving.',
+        ),
+      _AiAnalysisStatus.fallback => (
+          'ESTIMATED FALLBACK',
+          'Local Fallback Estimate',
+          'Live Gemini Vision was not active for this request, so baseline category suggestions were prefilled. Review and customize all attributes before saving.',
+        ),
+      _AiAnalysisStatus.failure => (
+          'AI ANALYSIS UNAVAILABLE',
+          'Manual Metadata Entry',
+          _aiErrorMessage ??
+              'Automatic garment analysis did not succeed. You can retry analysis or fill in all attributes manually below.',
+        ),
+      _AiAnalysisStatus.analyzing => (
+          'ANALYZING...',
+          'Analyzing Garment Photo',
+          'Inspecting your garment photo for category, color, and styling suggestions.',
+        ),
+      _AiAnalysisStatus.idle => (
+          'MANUAL ENTRY',
+          'Garment Attributes',
+          'Tap any attribute chip or edit the form fields below to configure your garment.',
+        ),
+    };
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.warmIvory,
@@ -1200,55 +1362,34 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.lightSage,
+                      decoration: BoxDecoration(
+                        color: _aiStatus == _AiAnalysisStatus.failure
+                            ? AppColors.danger
+                            : AppColors.lightSage,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'AI CONFIDENCE • 98%',
-                      style: GoogleFonts.dmMono(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.deepOlive,
-                        letterSpacing: 1.0,
-                      ),
+                      badgeTitle,
+                      style: AppType.label(size: 11, color: AppColors.deepOlive, weight: FontWeight.w700, tracking: 1.0),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Vision Analysis Precision',
-                  style: GoogleFonts.cormorantGaramond(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepOlive,
-                  ),
+                  heading,
+                  style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Our vision model recognized the textile weave, silhouette structure, and tonal palette with 98% certainty. Tap any attribute chip to fine-tune before archiving.',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
-                    color: AppColors.mutedSageGray,
-                    height: 1.4,
-                  ),
+                  body,
+                  style: AppType.body(13.5, color: AppColors.mutedSageGray, height: 1.4),
                 ),
                 const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.deepOlive,
-                      foregroundColor: AppColors.warmIvory,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Got it'),
-                  ),
+                PrimaryButton(
+                  label: 'Got it',
+                  onPressed: () => Navigator.of(ctx).pop(),
                 ),
               ],
             ),
@@ -1279,20 +1420,11 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
           children: [
             Text(
               '$label: ',
-              style: GoogleFonts.dmMono(
-                fontSize: 10,
-                letterSpacing: 0.8,
-                color: AppColors.mutedSageGray,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w500, tracking: 0.8),
             ),
             Text(
               value,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.deepOlive,
-              ),
+              style: AppType.body(12, weight: FontWeight.w600, color: AppColors.deepOlive),
             ),
             const SizedBox(width: 4),
             const Icon(
@@ -1334,12 +1466,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                     const SizedBox(width: 8),
                     Text(
                       'ARCHIVAL INSPECTION',
-                      style: GoogleFonts.dmMono(
-                        fontSize: 10,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mutedSageGray,
-                      ),
+                      style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w600, tracking: 1.2),
                     ),
                   ],
                 ),
@@ -1353,12 +1480,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                         const SizedBox(width: 4),
                         Text(
                           'REPLACE',
-                          style: GoogleFonts.dmMono(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.0,
-                            color: AppColors.deepOlive,
-                          ),
+                          style: AppType.label(size: 10, color: AppColors.deepOlive, weight: FontWeight.w600, tracking: 1.0),
                         ),
                       ],
                     ),
@@ -1395,12 +1517,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 'ANALYZING TEXTILE & SILHOUETTE',
-                                style: GoogleFonts.dmMono(
-                                  fontSize: 11,
-                                  letterSpacing: 1.5,
-                                  color: AppColors.warmIvory,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppType.label(size: 11, color: AppColors.warmIvory, weight: FontWeight.w600, tracking: 1.5),
                               ),
                             ],
                           ),
@@ -1444,20 +1561,12 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
             const SizedBox(height: 14),
             Text(
               'Add Garment Photo',
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: AppColors.deepOlive,
-              ),
+              style: AppType.heading(20, weight: FontWeight.w600, color: AppColors.deepOlive),
             ),
             const SizedBox(height: 4),
             Text(
               'ARCHIVAL CAPTURE • TAP TO UPLOAD',
-              style: GoogleFonts.dmMono(
-                fontSize: 10,
-                letterSpacing: 1.4,
-                color: AppColors.mutedSageGray,
-              ),
+              style: AppType.label(size: 10, color: AppColors.mutedSageGray, tracking: 1.4),
             ),
           ],
         ),
@@ -1474,7 +1583,47 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
         : _occasions.map((o) => _label(o.name)).join(', ');
     final materialDisplay = _materialController.text.isNotEmpty
         ? _materialController.text
-        : 'Cotton';
+        : 'Unspecified';
+
+    final (badgeLabel, badgeBg, badgeBorder, badgeTextColor, subtitleText) =
+        switch (_aiStatus) {
+      _AiAnalysisStatus.analyzing => (
+          'ANALYZING...',
+          AppColors.sageSurfaceTint,
+          AppColors.hairline,
+          AppColors.deepOlive,
+          'Analyzing garment photo for attribute suggestions...',
+        ),
+      _AiAnalysisStatus.aiSuccess => (
+          'AI ANALYZED',
+          AppColors.sageSurfaceTint,
+          AppColors.hairline,
+          AppColors.deepOlive,
+          'AI-suggested attributes from your garment photo. Review and tap any pill to adjust before saving.',
+        ),
+      _AiAnalysisStatus.fallback => (
+          'ESTIMATED FALLBACK',
+          AppColors.warmIvory,
+          AppColors.warning,
+          AppColors.warning,
+          'Local fallback estimate applied because live AI Vision was inactive. Please verify attributes below.',
+        ),
+      _AiAnalysisStatus.failure => (
+          'AI ANALYSIS UNAVAILABLE',
+          AppColors.dangerTint,
+          AppColors.danger,
+          AppColors.danger,
+          _aiErrorMessage ??
+              'AI analysis could not be completed. You can retry or enter metadata manually below.',
+        ),
+      _AiAnalysisStatus.idle => (
+          'MANUAL ENTRY',
+          AppColors.sageSurfaceTint,
+          AppColors.hairline,
+          AppColors.deepOlive,
+          'Tap any pill below or edit the form fields directly.',
+        ),
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -1492,55 +1641,56 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
             children: [
               Text(
                 "Curator's Analysis",
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 22,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.deepOlive,
+                style: AppType.heading(22, weight: FontWeight.w600, color: AppColors.deepOlive, italic: true),
+              ),
+              InkWell(
+                onTap: _showConfidenceInfoSheet,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(2),
+                    border: Border.all(color: badgeBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        badgeLabel,
+                        style: AppType.label(size: 9.5, color: badgeTextColor, weight: FontWeight.w600, tracking: 1.0),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.info_outline,
+                        size: 11,
+                        color: badgeTextColor,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            InkWell(
-              onTap: _showConfidenceInfoSheet,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.sageSurfaceTint,
-                  borderRadius: BorderRadius.circular(2),
-                  border: Border.all(color: AppColors.hairline),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _isAnalyzingImage ? 'ANALYZING...' : 'AI VISION VERIFIED',
-                      style: GoogleFonts.dmMono(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.0,
-                        color: AppColors.deepOlive,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.info_outline,
-                      size: 11,
-                      color: AppColors.deepOlive,
-                    ),
-                  ],
-                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitleText,
+            style: AppType.body(12, color: _aiStatus == _AiAnalysisStatus.failure
+                  ? AppColors.danger
+                  : AppColors.mutedSageGray, height: 1.4),
+          ),
+          if (_aiStatus == _AiAnalysisStatus.failure &&
+              _selectedImage != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _isAnalyzingImage ? null : _retryAiAnalysis,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Retry AI Analysis'),
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Textile attributes detected from garment photo. Tap any pill to refine calibration.',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            color: AppColors.mutedSageGray,
-            height: 1.4,
-          ),
-        ),
         const SizedBox(height: 14),
         Wrap(
           spacing: 8,
@@ -1650,11 +1800,7 @@ class _WardrobeAddItemScreenState extends ConsumerState<WardrobeAddItemScreen> {
       padding: const EdgeInsets.only(top: 14, bottom: 6),
       child: Text(
         title,
-        style: GoogleFonts.cormorantGaramond(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: AppColors.deepOlive,
-        ),
+        style: AppType.heading(18, weight: FontWeight.w600, color: AppColors.deepOlive),
       ),
     );
   }

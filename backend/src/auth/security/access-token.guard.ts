@@ -69,12 +69,14 @@ export class AccessTokenGuard implements CanActivate {
       },
       select: {
         userId: true,
+        createdAt: true,
         expiresAt: true,
         revokedAt: true,
         user: {
           select: {
             status: true,
             role: true,
+            passwordChangedAt: true,
           },
         },
       },
@@ -93,10 +95,28 @@ export class AccessTokenGuard implements CanActivate {
       );
     }
 
+    if (session.user.passwordChangedAt) {
+      const passwordChangedAt = session.user.passwordChangedAt;
+      const passwordChangedSec = Math.floor(
+        passwordChangedAt.getTime() / 1000,
+      );
+      const issuedAtSec =
+        typeof claims.iat === 'number' ? claims.iat : 0;
+
+      if (
+        issuedAtSec < passwordChangedSec ||
+        session.createdAt < passwordChangedAt
+      ) {
+        throw new UnauthorizedException(
+          'Session is no longer active.',
+        );
+      }
+    }
+
     request.auth = {
       userId: claims.sub,
       sessionId: claims.sid,
-      role: claims.role,
+      role: session.user.role,
       tokenId: claims.jti,
     };
 

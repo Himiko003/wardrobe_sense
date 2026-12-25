@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/network/image_url_resolver.dart';
-import '../../design/tokens/app_colors.dart';
+import '../../design/design.dart';
 import '../../features/stylist/data/models/outfit_recommendation_model.dart';
 import '../../features/stylist/data/models/saved_outfit_model.dart';
 import 'badge.dart' as editorial_badge;
@@ -160,10 +159,10 @@ class OutfitCard extends StatelessWidget {
                     if (eyebrow != null) ...[
                       Text(
                         eyebrow!.toUpperCase(),
-                        style: GoogleFonts.dmMono(
-                          fontSize: 10,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w600,
+                        style: AppType.label(
+                          size: 10,
+                          tracking: 1.2,
+                          weight: FontWeight.w600,
                           color: AppColors.secondaryMutedText,
                         ),
                       ),
@@ -171,9 +170,9 @@ class OutfitCard extends StatelessWidget {
                     ],
                     Text(
                       title,
-                      style: GoogleFonts.cormorantGaramond(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
+                      style: AppType.heading(
+                        26,
+                        weight: FontWeight.w600,
                         height: 1.08,
                         letterSpacing: -0.3,
                         color: AppColors.primaryTypographyInk,
@@ -208,8 +207,8 @@ class OutfitCard extends StatelessWidget {
               explanation!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
+              style: AppType.body(
+                13,
                 height: 1.45,
                 color: AppColors.secondaryMutedText,
               ),
@@ -284,10 +283,10 @@ class OutfitCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.dmMono(
-                                fontSize: 7.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
+                              style: AppType.label(
+                                size: 7.5,
+                                weight: FontWeight.w600,
+                                tracking: 0.6,
                                 color: AppColors.deepLuxuryAccent,
                               ),
                             ),
@@ -308,50 +307,20 @@ class OutfitCard extends StatelessWidget {
               children: [
                 if (onPrimaryAction != null)
                   Expanded(
-                    child: ElevatedButton(
+                    child: AppButton(
+                      label: primaryActionLabel.toUpperCase(),
+                      height: 46,
                       onPressed: onPrimaryAction,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.deepLuxuryAccent,
-                        foregroundColor: AppColors.primaryCanvas,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      child: Text(
-                        primaryActionLabel.toUpperCase(),
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
                     ),
                   ),
                 if (onSecondaryAction != null && secondaryActionLabel != null) ...[
                   const SizedBox(width: 10),
-                  OutlinedButton(
+                  AppButton(
+                    label: secondaryActionLabel!.toUpperCase(),
+                    variant: AppButtonVariant.outline,
+                    expand: false,
+                    height: 46,
                     onPressed: onSecondaryAction,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.deepLuxuryAccent,
-                      side: const BorderSide(color: AppColors.hairlineDivider),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    child: Text(
-                      secondaryActionLabel!.toUpperCase(),
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
                   ),
                 ],
               ],

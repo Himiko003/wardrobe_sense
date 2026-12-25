@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/network/image_url_resolver.dart';
-import '../../design/tokens/app_colors.dart';
+import '../../design/design.dart';
 import '../../features/wardrobe/data/models/wardrobe_item_model.dart';
 import 'badge.dart' as editorial_badge;
 
-/// Wardrobe Sense — Light Sage Green Luxury Editorial Wardrobe Item Card.
+/// Light Sage Luxury Editorial Wardrobe Item Card.
 ///
-/// Design Specifications:
-/// - Zero card drop shadows and zero heavy borders.
-/// - Garment photography framed in a tall 3:4 aspect ratio Warm Stone container (#F2EFE9).
-/// - Typography neatly aligned left below the image:
-///   * Item Name in Plus Jakarta Sans Medium (#1C1D1B)
-///   * Category & Wear Count in muted sage-gray (#686E66)
-/// - Soft Mist Sage (#E6ECE8) category badge & Deep Olive (#233329) accents
+/// Frames garment imagery in a consistent 3:4 aspect ratio on Warm Linen
+/// (`#F2EFE9`) with clear hierarchy, keyboard focus support, and no duplicate
+/// category labels or non-functional interactive controls.
 class WardrobeItemCard extends StatelessWidget {
   const WardrobeItemCard({
     super.key,
@@ -29,7 +24,6 @@ class WardrobeItemCard extends StatelessWidget {
     this.onFavoriteTap,
   });
 
-  /// Convenience constructor from [WardrobeItemModel]
   factory WardrobeItemCard.fromModel({
     Key? key,
     required WardrobeItemModel item,
@@ -71,143 +65,135 @@ class WardrobeItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedUrl = resolveImageUrl(imageUrl);
+    final secondaryDetail = (brand != null && brand!.trim().isNotEmpty)
+        ? brand!.trim()
+        : (primaryColor != null && primaryColor!.trim().isNotEmpty)
+            ? primaryColor!.trim()
+            : 'Wardrobe';
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Tall 3:4 Aspect Ratio Warm Stone Container (#F2EFE9)
-            AspectRatio(
-              aspectRatio: 3 / 4,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.secondarySurface, // #F2EFE9 Warm Stone
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(
-                    color: AppColors.hairlineDivider, // 1px subtle botanical border #DCE2DD
-                    width: 0.8,
-                  ),
+    return Pressable(
+      semanticLabel: name,
+      focusRadius: AppRadius.xs,
+      scale: 0.985,
+      onTap: onTap,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          canRequestFocus: false,
+          onTap: onTap,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.secondarySurface,
+                borderRadius: BorderRadius.circular(AppRadius.xs),
+                border: Border.all(
+                  color: AppColors.hairlineDivider,
+                  width: 0.9,
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    resolvedUrl != null
-                        ? AppNetworkImage(
-                            rawUrl: resolvedUrl,
-                            fit: BoxFit.cover,
-                            placeholder: _buildImagePlaceholder(),
-                          )
-                        : _buildImagePlaceholder(),
-
-                    // Category Badge in Soft Mist Sage (Top Left)
-                    if (categoryName != null && categoryName!.isNotEmpty)
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: editorial_badge.Badge(
-                          label: categoryName!.toUpperCase(),
-                          variant: editorial_badge.BadgeVariant.sage,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  resolvedUrl != null
+                      ? AppNetworkImage(
+                          rawUrl: resolvedUrl,
+                          fit: BoxFit.cover,
+                          placeholder: _buildImagePlaceholder(),
+                        )
+                      : _buildImagePlaceholder(),
+                  if (categoryName != null && categoryName!.trim().isNotEmpty)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: editorial_badge.Badge(
+                        label: categoryName!.toUpperCase(),
+                        variant: editorial_badge.BadgeVariant.sage,
+                      ),
+                    ),
+                  if (onFavoriteTap != null)
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: Tooltip(
+                        message: isFavorite
+                            ? 'Remove $name from favorites'
+                            : 'Mark $name as favorite',
+                        child: Pressable(
+                          semanticLabel: isFavorite
+                              ? 'Remove $name from favorites'
+                              : 'Mark $name as favorite',
+                          focusRadius: AppRadius.pill,
+                          onTap: onFavoriteTap,
+                          child: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Center(
+                              child: _FavoriteCircle(isFavorite: isFavorite),
+                            ),
+                          ),
                         ),
                       ),
-
-                    // Favorite Heart Button (Top Right)
+                    )
+                  else if (isFavorite)
                     Positioned(
                       top: 8,
                       right: 8,
-                      child: GestureDetector(
-                        onTap: onFavoriteTap,
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.primaryCanvas.withValues(alpha: 0.94),
-                            border: Border.all(
-                              color: AppColors.hairlineDivider,
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              isFavorite
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              size: 13,
-                              color: isFavorite
-                                  ? AppColors.deepLuxuryAccent
-                                  : AppColors.secondaryMutedText,
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: _FavoriteCircle(isFavorite: true),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
-
-            const SizedBox(height: 8),
-
-            // Typography neatly aligned left below the image
-            // Item Name in Plus Jakarta Sans Medium
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppColors.primaryTypographyInk,
-                height: 1.3,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.body(
+              13.5,
+              weight: FontWeight.w600,
+              color: AppColors.primaryTypographyInk,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  secondaryDetail.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.label(
+                    size: 10.5,
+                    tracking: 0.7,
+                    color: AppColors.secondaryMutedText,
+                    weight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-
-            // Category & Wear Count in muted sage-gray (#686E66)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    (categoryName != null && categoryName!.isNotEmpty)
-                        ? ((brand != null && brand!.trim().isNotEmpty)
-                            ? '${brand!.toUpperCase()} • ${categoryName!.toUpperCase()}'
-                            : categoryName!.toUpperCase())
-                        : ((brand != null && brand!.trim().isNotEmpty)
-                            ? brand!.toUpperCase()
-                            : (primaryColor != null
-                                ? primaryColor!.toUpperCase()
-                                : 'ATELIER')),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.dmMono(
-                      fontSize: 8.5,
-                      letterSpacing: 0.8,
-                      color: AppColors.secondaryMutedText, // muted sage-gray
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+              const SizedBox(width: 6),
+              Text(
+                '${wearCount}x worn',
+                style: AppType.label(
+                  size: 10.5,
+                  tracking: 0.4,
+                  weight: FontWeight.w600,
+                  color: AppColors.sageInk,
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  'WORN ${wearCount}X',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 8.5,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.secondaryMutedText, // muted sage-gray
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
+            ],
+          ),
         ),
       ),
     );
@@ -220,7 +206,38 @@ class WardrobeItemCard extends StatelessWidget {
         child: Icon(
           Icons.checkroom_outlined,
           size: 28,
-          color: AppColors.primaryBrandAccent.withValues(alpha: 0.7),
+          color: AppColors.sageInk.withValues(alpha: 0.7),
+        ),
+      ),
+    );
+  }
+}
+
+class _FavoriteCircle extends StatelessWidget {
+  const _FavoriteCircle({required this.isFavorite});
+
+  final bool isFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.primaryCanvas.withValues(alpha: 0.94),
+        border: Border.all(
+          color: AppColors.controlBorder,
+          width: 0.9,
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          size: 14,
+          color: isFavorite
+              ? AppColors.deepLuxuryAccent
+              : AppColors.secondaryMutedText,
         ),
       ),
     );

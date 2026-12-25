@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../design/design.dart';
 import '../../../wardrobe/data/models/wardrobe_enums.dart';
@@ -52,15 +51,7 @@ class StyleArchetypeCard extends StatelessWidget {
                   : AppColors.hairlineDivider, // 1px subtle botanical border (#DCE2DD)
               width: isSelected ? 1.5 : 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.deepLuxuryAccent.withValues(
-                  alpha: isSelected ? 0.06 : 0.02,
-                ),
-                blurRadius: isSelected ? 12 : 6,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            boxShadow: const [],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,7 +77,6 @@ class StyleArchetypeCard extends StatelessWidget {
                           : AppColors.deepLuxuryAccent,
                     ),
                   ),
-                  // Light Sage Badge (#8FA395) when selected
                   if (isSelected)
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -94,17 +84,15 @@ class StyleArchetypeCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBrandAccent, // #8FA395 Light Sage Badge
-                        borderRadius: BorderRadius.circular(2),
+                        color: AppColors.sageSurfaceTint,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                        border: Border.all(
+                          color: AppColors.deepLuxuryAccent.withValues(alpha: 0.35),
+                        ),
                       ),
                       child: Text(
                         'SELECTED',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                          color: AppColors.deepLuxuryAccent,
-                        ),
+                        style: AppType.label(size: 9, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700, tracking: 1.0),
                       ),
                     )
                   else
@@ -123,12 +111,7 @@ class StyleArchetypeCard extends StatelessWidget {
                       ),
                       child: Text(
                         '+ ADD',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.8,
-                          color: AppColors.secondaryMutedText,
-                        ),
+                        style: AppType.label(size: 8.5, color: AppColors.secondaryMutedText, weight: FontWeight.w500, tracking: 0.8),
                       ),
                     ),
                 ],
@@ -148,33 +131,20 @@ class StyleArchetypeCard extends StatelessWidget {
                 ),
                 child: Text(
                   vibe.toUpperCase(),
-                  style: GoogleFonts.dmMono(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.deepLuxuryAccent,
-                    letterSpacing: 1.2,
-                  ),
+                  style: AppType.label(size: 9, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700, tracking: 1.2),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryTypographyInk,
-                ),
+                style: AppType.body(15, weight: FontWeight.w700, color: AppColors.primaryTypographyInk),
               ),
               const SizedBox(height: 4),
               Text(
                 description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  color: AppColors.secondaryMutedText,
-                  height: 1.35,
-                ),
+                style: AppType.body(12, color: AppColors.secondaryMutedText, height: 1.35),
               ),
             ],
           ),

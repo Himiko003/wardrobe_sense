@@ -3,6 +3,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -23,7 +24,7 @@ export class WishlistController {
 
   @Post(':productId')
   async addToWishlist(
-    @Param('productId') productId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.wishlistService.addToWishlist(req.auth.userId, productId);
@@ -31,7 +32,7 @@ export class WishlistController {
 
   @Delete(':productId')
   async removeFromWishlist(
-    @Param('productId') productId: string,
+    @Param('productId', new ParseUUIDPipe()) productId: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.wishlistService.removeFromWishlist(req.auth.userId, productId);

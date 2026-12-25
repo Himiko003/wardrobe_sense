@@ -92,12 +92,6 @@ function emptyBandCounts(): Record<FormalityBand, number> {
   return { CASUAL: 0, SMART_CASUAL: 0, FORMAL: 0 };
 }
 
-function bandOf(item: EngineItem): FormalityBand | null {
-  const formality = effectiveFormality(item);
-
-  return formality === null ? null : formalityBand(formality);
-}
-
 function round(value: number, digits = 2): number {
   const factor = 10 ** digits;
 

@@ -78,8 +78,10 @@ describe('ClothingAnalyzerService', () => {
     const buffer = Buffer.from('fake-image-bytes');
     const result = await fallbackService.analyzeClothing(buffer, 'image/jpeg');
 
+    expect(result.analysisSource).toBe('FALLBACK');
     expect(result.category).toBe(WardrobeCategory.TOPS);
-    expect(result.confidence).toBeGreaterThan(0.5);
+    expect(result.confidence).toBe(0);
+    expect(result.material).toBe('');
     expect(result.name).toBeDefined();
   });
 });

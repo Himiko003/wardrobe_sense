@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/core_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../cart/presentation/providers/cart_providers.dart';
 import '../../data/datasources/checkout_remote_data_source.dart';
 import '../../data/models/checkout_quote_model.dart';
 import '../../data/models/order_model.dart';
@@ -23,16 +25,44 @@ final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
 class AddressListNotifier extends AsyncNotifier<List<UserAddressModel>> {
   @override
   Future<List<UserAddressModel>> build() async {
+    final authUserId =
+        ref.watch(authControllerProvider.select((s) => s.userId));
+    if (authUserId == null) {
+      return const [];
+    }
     final repo = ref.watch(checkoutRepositoryProvider);
-    return repo.getAddresses();
+    final addresses = await repo.getAddresses();
+    if (!ref.mounted ||
+        ref.read(authControllerProvider).userId != authUserId) {
+      return const [];
+    }
+    return addresses;
   }
 
   Future<void> refresh() async {
+    final requestUserId = ref.read(authControllerProvider).userId;
+    if (requestUserId == null) {
+      if (ref.mounted) {
+        state = const AsyncData([]);
+      }
+      return;
+    }
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() async {
+    try {
       final repo = ref.read(checkoutRepositoryProvider);
-      return repo.getAddresses();
-    });
+      final addresses = await repo.getAddresses();
+      if (!ref.mounted ||
+          ref.read(authControllerProvider).userId != requestUserId) {
+        return;
+      }
+      state = AsyncData(addresses);
+    } catch (e, st) {
+      if (!ref.mounted ||
+          ref.read(authControllerProvider).userId != requestUserId) {
+        return;
+      }
+      state = AsyncError(e, st);
+    }
   }
 
   Future<UserAddressModel> addAddress(Map<String, dynamic> data) async {
@@ -40,6 +70,16 @@ class AddressListNotifier extends AsyncNotifier<List<UserAddressModel>> {
     final newAddress = await repo.createAddress(data);
     await refresh();
     return newAddress;
+  }
+
+  Future<UserAddressModel> updateAddress(
+    String addressId,
+    Map<String, dynamic> data,
+  ) async {
+    final repo = ref.read(checkoutRepositoryProvider);
+    final updated = await repo.updateAddress(addressId, data);
+    await refresh();
+    return updated;
   }
 
   Future<void> setDefault(String addressId) async {
@@ -89,13 +129,33 @@ final selectedAddressIdProvider =
 final shippingOptionsProvider =
     FutureProvider.family<List<ShippingQuoteModel>, String>(
         (ref, addressId) async {
+  final authUserId =
+      ref.watch(authControllerProvider.select((s) => s.userId));
+  if (authUserId == null) {
+    return const [];
+  }
+  ref.watch(
+    cartNotifierProvider.select(
+      (c) =>
+          c.value?.items.map((i) => '${i.variantId}:${i.quantity}').join(',') ??
+          '',
+    ),
+  );
   final repo = ref.watch(checkoutRepositoryProvider);
-  return repo.getShippingOptions(addressId);
+  final options = await repo.getShippingOptions(addressId);
+  if (ref.read(authControllerProvider).userId != authUserId) {
+    return const [];
+  }
+  return options;
 });
 
 class SelectedShippingOptionNotifier extends Notifier<ShippingQuoteModel?> {
   @override
-  ShippingQuoteModel? build() => null;
+  ShippingQuoteModel? build() {
+    ref.watch(authControllerProvider.select((s) => s.userId));
+    ref.watch(selectedAddressIdProvider);
+    return null;
+  }
 
   @override
   set state(ShippingQuoteModel? value) => super.state = value;
@@ -106,25 +166,84 @@ final selectedShippingOptionProvider =
   SelectedShippingOptionNotifier.new,
 );
 
+class AppliedVoucherCodeNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(authControllerProvider.select((s) => s.userId));
+    return null;
+  }
+
+  @override
+  set state(String? value) => super.state = value;
+}
+
+final appliedVoucherCodeProvider =
+    NotifierProvider<AppliedVoucherCodeNotifier, String?>(
+  AppliedVoucherCodeNotifier.new,
+);
+
 final checkoutQuoteProvider =
     FutureProvider<CheckoutQuoteModel?>((ref) async {
+  final authUserId =
+      ref.watch(authControllerProvider.select((s) => s.userId));
+  final cartSignature = ref.watch(
+    cartNotifierProvider.select(
+      (c) =>
+          c.value?.items.map((i) => '${i.variantId}:${i.quantity}').join(',') ??
+          '',
+    ),
+  );
   final addressId = ref.watch(selectedAddressIdProvider);
   final shipping = ref.watch(selectedShippingOptionProvider);
+  final voucherCode = ref.watch(appliedVoucherCodeProvider);
 
-  if (addressId == null || shipping == null) {
+  if (authUserId == null ||
+      cartSignature.isEmpty ||
+      addressId == null ||
+      shipping == null) {
     return null;
   }
 
   final repo = ref.watch(checkoutRepositoryProvider);
-  return repo.getQuote(
+  final quote = await repo.getQuote(
     addressId: addressId,
     courierCode: shipping.courierCode,
     serviceCode: shipping.serviceCode,
+    voucherCode: voucherCode,
   );
+  if (ref.read(authControllerProvider).userId != authUserId) {
+    return null;
+  }
+  return quote;
 });
 
-final ordersListProvider = FutureProvider<List<OrderModel>>((ref) async {
-  final repo = ref.watch(checkoutRepositoryProvider);
-  return repo.getOrders();
-});
+final ordersListProvider = FutureProvider.autoDispose<List<OrderModel>>(
+  (ref) async {
+    final authUserId =
+        ref.watch(authControllerProvider.select((s) => s.userId));
+    if (authUserId == null) {
+      return const [];
+    }
+    final repo = ref.watch(checkoutRepositoryProvider);
+    final orders = await repo.getOrders();
+    if (ref.read(authControllerProvider).userId != authUserId) {
+      return const [];
+    }
+    return orders;
+  },
+  retry: (_, _) => null,
+);
+
+final orderDetailProvider = FutureProvider.autoDispose.family<OrderModel, String>(
+  (ref, orderId) async {
+    final authUserId =
+        ref.watch(authControllerProvider.select((s) => s.userId));
+    if (authUserId == null) {
+      throw StateError('Authentication required to view order details.');
+    }
+    final repo = ref.watch(checkoutRepositoryProvider);
+    return repo.getOrderById(orderId);
+  },
+  retry: (_, _) => null,
+);
 

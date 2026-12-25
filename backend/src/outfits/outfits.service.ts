@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -20,54 +21,94 @@ export class OutfitsService {
 
   async save(userId: string, input: SaveOutfitDto) {
     const itemIds = input.items.map((i) => i.itemId);
+    const uniqueItemIds = Array.from(new Set(itemIds));
+
+    if (uniqueItemIds.length !== itemIds.length) {
+      throw new BadRequestException(
+        'Duplicate wardrobe items are not allowed in an outfit.',
+      );
+    }
 
     const userItems = await this.prisma.wardrobeItem.findMany({
       where: {
-        id: { in: itemIds },
+        id: { in: uniqueItemIds },
         userId,
         status: 'ACTIVE',
       },
-      select: { id: true },
+      select: { id: true, category: true },
     });
 
-    if (userItems.length !== itemIds.length) {
+    if (userItems.length !== uniqueItemIds.length) {
       throw new BadRequestException(
         'One or more items do not exist in your active wardrobe.',
       );
     }
 
-    const outfit = await this.prisma.outfit.create({
-      data: {
-        userId,
-        name: input.name?.trim() || null,
-        signature: input.signature,
-        score: input.score,
-        matchPercentages: input.matchPercentages as any,
-        explanation: input.explanation,
-        occasion: input.occasion,
-        style: input.style,
-        isFavorite: input.isFavorite ?? false,
-        items: {
-          create: input.items.map((item) => ({
-            wardrobeItemId: item.itemId,
-            slot: item.slot,
-          })),
+    const categoryById = new Map(userItems.map((u) => [u.id, u.category]));
+    for (const slotItem of input.items) {
+      const actualCategory = categoryById.get(slotItem.itemId);
+      if (actualCategory && actualCategory !== slotItem.slot) {
+        throw new BadRequestException(
+          `Item slot ${slotItem.slot} does not match garment category ${actualCategory}.`,
+        );
+      }
+    }
+
+    const canonicalSignature = [...uniqueItemIds].sort().join('|');
+
+    const outfit = await this.prisma.$transaction(async (tx) => {
+      if (typeof tx.$executeRaw === 'function') {
+        const lockKey = `outfit_save:${userId}:${canonicalSignature}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      }
+
+      const duplicate = await tx.outfit.findFirst({
+        where: {
+          userId,
+          signature: canonicalSignature,
         },
-      },
-      include: {
-        items: {
-          include: {
-            wardrobeItem: {
-              include: {
-                images: {
-                  where: { isPrimary: true },
-                  take: 1,
+        select: { id: true },
+      });
+
+      if (duplicate) {
+        throw new ConflictException(
+          'This outfit combination has already been saved.',
+        );
+      }
+
+      return tx.outfit.create({
+        data: {
+          userId,
+          name: input.name?.trim() || null,
+          signature: canonicalSignature,
+          score: input.score,
+          matchPercentages: input.matchPercentages as any,
+          explanation: input.explanation,
+          occasion: input.occasion,
+          style: input.style,
+          isFavorite: input.isFavorite ?? false,
+          items: {
+            create: input.items.map((item) => ({
+              wardrobeItemId: item.itemId,
+              slot: item.slot,
+            })),
+          },
+        },
+        include: {
+          items: {
+            include: {
+              wardrobeItem: {
+                include: {
+                  images: {
+                    where: { isPrimary: true },
+                    take: 1,
+                  },
                 },
               },
             },
           },
         },
-      },
+      });
     });
 
     return this.formatOutfit(outfit);
@@ -169,7 +210,7 @@ export class OutfitsService {
     const updated = await this.prisma.outfit.update({
       where: { id: outfitId },
       data: {
-        name: input.name !== undefined ? input.name.trim() : undefined,
+        name: input.name !== undefined ? input.name.trim() || null : undefined,
         isFavorite: input.isFavorite,
       },
       include: {
@@ -212,7 +253,19 @@ export class OutfitsService {
   ) {
     const outfit = await this.prisma.outfit.findFirst({
       where: { id: outfitId, userId },
-      include: { items: true },
+      include: {
+        items: {
+          include: {
+            wardrobeItem: {
+              select: {
+                id: true,
+                status: true,
+                lastWornAt: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!outfit) {
@@ -220,6 +273,19 @@ export class OutfitsService {
     }
 
     const wornAt = input.wornAt ? new Date(input.wornAt) : new Date();
+    if (wornAt.getTime() > Date.now()) {
+      throw new BadRequestException('wornAt cannot be in the future.');
+    }
+
+    const hasInactiveItem = outfit.items.some(
+      (item) => !item.wardrobeItem || item.wardrobeItem.status !== 'ACTIVE',
+    );
+    if (hasInactiveItem) {
+      throw new BadRequestException(
+        'Cannot record wear because one or more garments in this outfit are archived or unavailable.',
+      );
+    }
+
     const occasion = input.occasion ?? outfit.occasion;
 
     return this.prisma.$transaction(async (tx) => {
@@ -234,12 +300,17 @@ export class OutfitsService {
         },
       });
 
+      const nextOutfitLastWornAt =
+        !outfit.lastWornAt || wornAt.getTime() > outfit.lastWornAt.getTime()
+          ? wornAt
+          : outfit.lastWornAt;
+
       // 2. Update outfit wear stats
       const updatedOutfit = await tx.outfit.update({
         where: { id: outfitId },
         data: {
           wearCount: { increment: 1 },
-          lastWornAt: wornAt,
+          lastWornAt: nextOutfitLastWornAt,
         },
         include: {
           items: {
@@ -259,11 +330,17 @@ export class OutfitsService {
 
       // 3. Update each constituent wardrobe item's wear stats & wear history
       for (const item of outfit.items) {
+        const currentLast = item.wardrobeItem?.lastWornAt;
+        const nextItemLastWornAt =
+          !currentLast || wornAt.getTime() > currentLast.getTime()
+            ? wornAt
+            : currentLast;
+
         await tx.wardrobeItem.update({
           where: { id: item.wardrobeItemId },
           data: {
             wearCount: { increment: 1 },
-            lastWornAt: wornAt,
+            lastWornAt: nextItemLastWornAt,
           },
         });
 
@@ -316,8 +393,10 @@ export class OutfitsService {
           style: item.style,
           formality: item.formality,
           isFavorite: item.isFavorite,
+          status: item.status ?? 'ACTIVE',
           wearCount: item.wearCount,
           lastWornAt: item.lastWornAt,
+          archivedAt: item.archivedAt ?? null,
           imageUrl: primaryImage
             ? this.storageService.getPublicUrl(primaryImage.objectKey)
             : null,

@@ -41,22 +41,13 @@ class OccasionContextCard extends StatelessWidget {
             color: isSelected
                 ? AppColors.primaryCanvas
                 : AppColors.secondarySurface,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             border: Border.all(
               color: isSelected
                   ? AppColors.deepLuxuryAccent
                   : AppColors.hairlineDivider,
               width: isSelected ? 1.5 : 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.deepLuxuryAccent.withValues(
-                  alpha: isSelected ? 0.05 : 0.02,
-                ),
-                blurRadius: isSelected ? 12 : 6,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,16 +58,16 @@ class OccasionContextCard extends StatelessWidget {
                 height: 38,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.aiSlate
-                      : AppColors.canvasLight,
-                  borderRadius: BorderRadius.circular(4),
+                      ? AppColors.deepLuxuryAccent
+                      : AppColors.sageSurfaceTint,
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
                 child: Icon(
                   icon,
                   size: 20,
                   color: isSelected
-                      ? AppColors.acidVolt
-                      : AppColors.secondaryMutedText,
+                      ? AppColors.primaryCanvas
+                      : AppColors.deepLuxuryAccent,
                 ),
               ),
               const SizedBox(width: 14),
@@ -111,24 +102,26 @@ class OccasionContextCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // [SELECTED] Badge in JetBrains Mono
                         if (isSelected)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2.5,
+                              horizontal: 7,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.aiSlate,
-                              borderRadius: BorderRadius.circular(2),
+                              color: AppColors.sageSurfaceTint,
+                              borderRadius: BorderRadius.circular(AppRadius.xs),
+                              border: Border.all(
+                                color: AppColors.deepLuxuryAccent.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: Text(
-                              '[SELECTED]',
+                              'SELECTED',
                               style: AppType.label(
                                 size: 9,
                                 weight: FontWeight.w700,
                                 tracking: 0.8,
-                                color: AppColors.acidVolt,
+                                color: AppColors.deepLuxuryAccent,
                               ),
                             ),
                           )

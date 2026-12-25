@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class ShippingQuoteDto {
   @IsUUID()
@@ -12,5 +12,10 @@ export class ShippingQuoteDto {
   @IsString()
   @IsNotEmpty()
   serviceCode!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  voucherCode?: string;
 }
 

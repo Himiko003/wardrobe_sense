@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import '../datasources/catalog_remote_data_source.dart';
 import '../models/brand_model.dart';
 import '../models/category_model.dart';
 import '../models/product_compatibility_model.dart';
 import '../models/product_list_response_model.dart';
 import '../models/product_model.dart';
+import '../models/product_review_model.dart';
 import '../models/wishlist_item_model.dart';
 
 abstract interface class CatalogRepository {
@@ -32,6 +35,25 @@ abstract interface class CatalogRepository {
   Future<List<WishlistItemModel>> getWishlist();
 
   Future<bool> toggleWishlist(String productId, bool isCurrentlyWishlisted);
+
+  Future<ProductReviewsSummaryModel> getProductReviews(
+    String idOrSlug, {
+    String? orderId,
+  });
+
+  Future<ProductReviewModel> createProductReview({
+    required String idOrSlug,
+    required int rating,
+    String? orderId,
+    String? comment,
+    List<String> photoUrls = const <String>[],
+  });
+
+  Future<String> uploadReviewPhoto({
+    required Uint8List bytes,
+    required String filename,
+    String mimeType = 'image/jpeg',
+  });
 }
 
 final class DefaultCatalogRepository implements CatalogRepository {
@@ -103,6 +125,44 @@ final class DefaultCatalogRepository implements CatalogRepository {
       await _remote.addToWishlist(productId);
       return true;
     }
+  }
+
+  @override
+  Future<ProductReviewsSummaryModel> getProductReviews(
+    String idOrSlug, {
+    String? orderId,
+  }) {
+    return _remote.getProductReviews(idOrSlug, orderId: orderId);
+  }
+
+  @override
+  Future<ProductReviewModel> createProductReview({
+    required String idOrSlug,
+    required int rating,
+    String? orderId,
+    String? comment,
+    List<String> photoUrls = const <String>[],
+  }) {
+    return _remote.createProductReview(
+      idOrSlug: idOrSlug,
+      rating: rating,
+      orderId: orderId,
+      comment: comment,
+      photoUrls: photoUrls,
+    );
+  }
+
+  @override
+  Future<String> uploadReviewPhoto({
+    required Uint8List bytes,
+    required String filename,
+    String mimeType = 'image/jpeg',
+  }) {
+    return _remote.uploadReviewPhoto(
+      bytes: bytes,
+      filename: filename,
+      mimeType: mimeType,
+    );
   }
 }
 

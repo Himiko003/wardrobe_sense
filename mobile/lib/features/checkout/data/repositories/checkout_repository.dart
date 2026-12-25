@@ -7,6 +7,10 @@ import '../models/user_address_model.dart';
 abstract interface class CheckoutRepository {
   Future<List<UserAddressModel>> getAddresses();
   Future<UserAddressModel> createAddress(Map<String, dynamic> data);
+  Future<UserAddressModel> updateAddress(
+    String addressId,
+    Map<String, dynamic> data,
+  );
   Future<UserAddressModel> setDefaultAddress(String addressId);
   Future<void> deleteAddress(String addressId);
 
@@ -15,12 +19,15 @@ abstract interface class CheckoutRepository {
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? voucherCode,
   });
   Future<OrderModel> createOrder({
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? quoteId,
     String? notes,
+    String? voucherCode,
   });
 
   Future<List<OrderModel>> getOrders();
@@ -41,6 +48,13 @@ final class DefaultCheckoutRepository implements CheckoutRepository {
       _remote.createAddress(data);
 
   @override
+  Future<UserAddressModel> updateAddress(
+    String addressId,
+    Map<String, dynamic> data,
+  ) =>
+      _remote.updateAddress(addressId, data);
+
+  @override
   Future<UserAddressModel> setDefaultAddress(String addressId) =>
       _remote.setDefaultAddress(addressId);
 
@@ -57,11 +71,13 @@ final class DefaultCheckoutRepository implements CheckoutRepository {
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? voucherCode,
   }) =>
       _remote.getQuote(
         addressId: addressId,
         courierCode: courierCode,
         serviceCode: serviceCode,
+        voucherCode: voucherCode,
       );
 
   @override
@@ -69,13 +85,17 @@ final class DefaultCheckoutRepository implements CheckoutRepository {
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? quoteId,
     String? notes,
+    String? voucherCode,
   }) =>
       _remote.createOrder(
         addressId: addressId,
         courierCode: courierCode,
         serviceCode: serviceCode,
+        quoteId: quoteId,
         notes: notes,
+        voucherCode: voucherCode,
       );
 
   @override

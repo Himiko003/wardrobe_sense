@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/core_providers.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../shop/presentation/providers/shop_providers.dart';
+import '../../../wardrobe/presentation/providers/wardrobe_list_controller.dart';
 import '../../data/datasources/stylist_remote_data_source.dart';
 import '../../data/models/outfit_recommendation_model.dart';
 import '../../data/models/saved_outfit_model.dart';
@@ -18,9 +21,17 @@ final stylistRepositoryProvider = Provider<StylistRepository>((ref) {
   );
 });
 
-/// Live Wardrobe Gap and Intelligence Report provider
+/// Live Wardrobe Gap and Intelligence Report provider scoped to active user.
 final wardrobeGapsProvider =
     FutureProvider.autoDispose<WardrobeGapReportModel>((ref) async {
+  final authState = ref.watch(authControllerProvider);
+  if (authState is AuthStateUnauthenticated || authState is AuthStateError) {
+    return const WardrobeGapReportModel(
+      totalItems: 0,
+      summary: '',
+      stats: WardrobeGapStatsModel(),
+    );
+  }
   final repository = ref.watch(stylistRepositoryProvider);
   return repository.getWardrobeGaps();
 });
@@ -29,6 +40,10 @@ final wardrobeGapsProvider =
 class SavedOutfitsNotifier extends AsyncNotifier<List<SavedOutfitModel>> {
   @override
   Future<List<SavedOutfitModel>> build() async {
+    final authState = ref.watch(authControllerProvider);
+    if (authState is AuthStateUnauthenticated || authState is AuthStateError) {
+      return const [];
+    }
     return ref.watch(stylistRepositoryProvider).getSavedOutfits();
   }
 
@@ -95,6 +110,15 @@ class SavedOutfitsNotifier extends AsyncNotifier<List<SavedOutfitModel>> {
     state = AsyncData(
       current.map((o) => o.id == id ? updated : o).toList(),
     );
+
+    final userId = ref.read(authControllerProvider).userId;
+    if (userId != null) {
+      ref.invalidate(wardrobeListControllerProvider(userId));
+    }
+    ref.invalidate(wardrobeGapsProvider);
+    ref.invalidate(outfitGeneratorProvider);
+    ref.invalidate(productCompatibilityProvider);
+    ref.invalidate(recommendedProductsProvider);
     return updated;
   }
 }
@@ -146,7 +170,9 @@ class OutfitGeneratorState {
     List<OutfitRecommendationModel>? recommendations,
     int? currentIndex,
     String? selectedOccasion,
+    bool clearOccasion = false,
     String? selectedStyle,
+    bool clearStyle = false,
     double? temperatureC,
     String? anchorItemId,
     bool clearAnchorItem = false,
@@ -157,8 +183,10 @@ class OutfitGeneratorState {
       error: clearError ? null : (error ?? this.error),
       recommendations: recommendations ?? this.recommendations,
       currentIndex: currentIndex ?? this.currentIndex,
-      selectedOccasion: selectedOccasion ?? this.selectedOccasion,
-      selectedStyle: selectedStyle ?? this.selectedStyle,
+      selectedOccasion: clearOccasion
+          ? null
+          : (selectedOccasion ?? this.selectedOccasion),
+      selectedStyle: clearStyle ? null : (selectedStyle ?? this.selectedStyle),
       temperatureC: temperatureC ?? this.temperatureC,
       anchorItemId:
           clearAnchorItem ? null : (anchorItemId ?? this.anchorItemId),
@@ -170,15 +198,22 @@ class OutfitGeneratorState {
 class OutfitGeneratorNotifier extends Notifier<OutfitGeneratorState> {
   @override
   OutfitGeneratorState build() {
+    ref.watch(authControllerProvider.select((s) => s.userId));
     return const OutfitGeneratorState();
   }
 
   void setOccasion(String? occasion) {
-    state = state.copyWith(selectedOccasion: occasion);
+    state = state.copyWith(
+      selectedOccasion: occasion,
+      clearOccasion: occasion == null,
+    );
   }
 
   void setStyle(String? style) {
-    state = state.copyWith(selectedStyle: style);
+    state = state.copyWith(
+      selectedStyle: style,
+      clearStyle: style == null,
+    );
   }
 
   void setTemperature(double temp) {
@@ -200,6 +235,7 @@ class OutfitGeneratorNotifier extends Notifier<OutfitGeneratorState> {
   }
 
   Future<void> generate({bool isRegenerate = false}) async {
+    final requestUserId = ref.read(authControllerProvider).userId;
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
@@ -215,6 +251,12 @@ class OutfitGeneratorNotifier extends Notifier<OutfitGeneratorState> {
         excludeSignatures: exclude,
         limit: 3,
       );
+
+      // Guard against stale in-flight response after account switch or logout.
+      if (!ref.mounted ||
+          ref.read(authControllerProvider).userId != requestUserId) {
+        return;
+      }
 
       final newSignatures = [
         ...state.seenSignatures,

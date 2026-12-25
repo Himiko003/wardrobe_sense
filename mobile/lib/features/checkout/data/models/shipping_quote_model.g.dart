@@ -15,6 +15,11 @@ _ShippingQuoteModel _$ShippingQuoteModelFromJson(Map<String, dynamic> json) =>
       cost: json['cost'] as num,
       etd: json['etd'] as String,
       description: json['description'] as String,
+      provider: json['provider'] as String? ?? 'MOCK',
+      isSimulated: json['isSimulated'] as bool? ?? true,
+      zone: json['zone'] as String?,
+      totalWeightGrams: (json['totalWeightGrams'] as num?)?.toInt(),
+      billableWeightKg: (json['billableWeightKg'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$ShippingQuoteModelToJson(_ShippingQuoteModel instance) =>
@@ -26,4 +31,9 @@ Map<String, dynamic> _$ShippingQuoteModelToJson(_ShippingQuoteModel instance) =>
       'cost': instance.cost,
       'etd': instance.etd,
       'description': instance.description,
+      'provider': instance.provider,
+      'isSimulated': instance.isSimulated,
+      'zone': instance.zone,
+      'totalWeightGrams': instance.totalWeightGrams,
+      'billableWeightKg': instance.billableWeightKg,
     };

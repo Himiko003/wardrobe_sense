@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:wardrobe_sense/features/shop/data/models/brand_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/category_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/product_compatibility_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/product_image_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/product_list_response_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/product_model.dart';
+import 'package:wardrobe_sense/features/shop/data/models/product_review_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/product_variant_model.dart';
 import 'package:wardrobe_sense/features/shop/data/models/wishlist_item_model.dart';
 import 'package:wardrobe_sense/features/shop/data/repositories/catalog_repository.dart';
@@ -247,5 +250,51 @@ class FakeCatalogRepository implements CatalogRepository {
       ];
       return true;
     }
+  }
+
+  @override
+  Future<ProductReviewsSummaryModel> getProductReviews(
+    String idOrSlug, {
+    String? orderId,
+  }) async {
+    return ProductReviewsSummaryModel(
+      productId: kTestProduct1.id,
+      averageRating: 0,
+      totalReviews: 0,
+      ratingBreakdown: const {5: 0, 4: 0, 3: 0, 2: 0, 1: 0},
+      canReview: false,
+      hasReviewed: false,
+      reviews: const <ProductReviewModel>[],
+    );
+  }
+
+  @override
+  Future<ProductReviewModel> createProductReview({
+    required String idOrSlug,
+    required int rating,
+    String? orderId,
+    String? comment,
+    List<String> photoUrls = const <String>[],
+  }) async {
+    return ProductReviewModel(
+      id: 'rev-test',
+      productId: kTestProduct1.id,
+      rating: rating,
+      authorName: 'Test User',
+      isVerifiedPurchase: true,
+      isMine: true,
+      createdAt: DateTime.now(),
+      comment: comment,
+      photoUrls: photoUrls,
+    );
+  }
+
+  @override
+  Future<String> uploadReviewPhoto({
+    required Uint8List bytes,
+    required String filename,
+    String mimeType = 'image/jpeg',
+  }) async {
+    return '/uploads/reviews/test.jpg';
   }
 }

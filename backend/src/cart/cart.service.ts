@@ -91,7 +91,10 @@ export class CartService {
         quantity: item.quantity,
         lineTotal,
         availableStock,
-        isAvailable: item.variant.isAvailable && availableStock > 0,
+        isAvailable:
+          item.product.status === 'PUBLISHED' &&
+          item.variant.isAvailable &&
+          availableStock > 0,
         createdAt: item.createdAt,
       };
     });
@@ -123,45 +126,87 @@ export class CartService {
       throw new NotFoundException('Selected product variant was not found.');
     }
 
+    if (variant.product.status !== 'PUBLISHED') {
+      throw new NotFoundException('This product is not available for purchase.');
+    }
+
     if (!variant.isAvailable) {
       throw new BadRequestException('This product variant is currently unavailable.');
     }
 
-    const availableStock =
-      variant.inventoryQuantity - variant.reservedQuantity;
+    const runInTx =
+      typeof (this.prisma as unknown as { $transaction?: unknown })
+        .$transaction === 'function'
+        ? <T>(fn: (tx: PrismaService) => Promise<T>) =>
+            this.prisma.$transaction(fn as never)
+        : <T>(fn: (tx: PrismaService) => Promise<T>) => fn(this.prisma);
 
-    const existingItem = await this.prisma.cartItem.findUnique({
-      where: {
-        cartId_variantId: {
-          cartId: cart.id,
-          variantId: dto.variantId,
-        },
-      },
-    });
+    await runInTx(async (tx) => {
+      const queryRawFn = (tx as unknown as { $queryRaw?: unknown }).$queryRaw;
+      if (typeof queryRawFn === 'function') {
+        await tx.$queryRaw`
+          SELECT id FROM "Cart" WHERE id = ${cart.id}::uuid FOR UPDATE
+        `;
+      }
 
-    const targetQuantity = (existingItem?.quantity ?? 0) + dto.quantity;
-
-    if (targetQuantity > availableStock) {
-      throw new BadRequestException(
-        `Insufficient stock. Only ${availableStock} item(s) available in stock.`,
-      );
-    }
-
-    if (existingItem) {
-      await this.prisma.cartItem.update({
-        where: { id: existingItem.id },
-        data: { quantity: targetQuantity },
-      });
-    } else {
-      await this.prisma.cartItem.create({
-        data: {
-          cartId: cart.id,
+      const freshVariant = await tx.productVariant.findFirst({
+        where: {
+          id: dto.variantId,
           productId: dto.productId,
-          variantId: dto.variantId,
-          quantity: dto.quantity,
+        },
+        include: {
+          product: true,
         },
       });
-    }
+
+      if (!freshVariant) {
+        throw new NotFoundException('Selected product variant was not found.');
+      }
+
+      if (freshVariant.product.status !== 'PUBLISHED') {
+        throw new NotFoundException('This product is not available for purchase.');
+      }
+
+      if (!freshVariant.isAvailable) {
+        throw new BadRequestException('This product variant is currently unavailable.');
+      }
+
+      const freshAvailableStock =
+        freshVariant.inventoryQuantity - freshVariant.reservedQuantity;
+
+      const existingItem = await tx.cartItem.findUnique({
+        where: {
+          cartId_variantId: {
+            cartId: cart.id,
+            variantId: dto.variantId,
+          },
+        },
+      });
+
+      const targetQuantity = (existingItem?.quantity ?? 0) + dto.quantity;
+
+      if (targetQuantity > freshAvailableStock) {
+        throw new BadRequestException(
+          `Insufficient stock. Only ${freshAvailableStock} item(s) available in stock.`,
+        );
+      }
+
+      if (existingItem) {
+        await tx.cartItem.update({
+          where: { id: existingItem.id },
+          data: { quantity: targetQuantity },
+        });
+      } else {
+        await tx.cartItem.create({
+          data: {
+            cartId: cart.id,
+            productId: dto.productId,
+            variantId: dto.variantId,
+            quantity: dto.quantity,
+          },
+        });
+      }
+    });
 
     return this.getCart(userId);
   }
@@ -173,6 +218,7 @@ export class CartService {
         cart: { userId },
       },
       include: {
+        product: true,
         variant: true,
       },
     });
@@ -186,6 +232,18 @@ export class CartService {
         where: { id: cartItemId },
       });
       return this.getCart(userId);
+    }
+
+    if (item.product.status !== 'PUBLISHED') {
+      throw new BadRequestException(
+        `Product "${item.product.name}" is no longer available for purchase.`,
+      );
+    }
+
+    if (!item.variant.isAvailable) {
+      throw new BadRequestException(
+        `Selected variant (${item.variant.size}) is currently unavailable.`,
+      );
     }
 
     const availableStock =
@@ -265,7 +323,7 @@ export class CartService {
     const issues: { cartItemId: string; reason: string }[] = [];
 
     for (const item of cart.items) {
-      if (!item.variant.isAvailable) {
+      if (item.variant.product.status !== 'PUBLISHED' || !item.variant.isAvailable) {
         issues.push({
           cartItemId: item.id,
           reason: `${item.variant.product.name} (${item.variant.size}) is no longer available.`,

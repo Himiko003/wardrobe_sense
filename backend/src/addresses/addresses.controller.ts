@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -27,7 +28,7 @@ export class AddressesController {
 
   @Get(':id')
   async getAddressById(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.addressesService.getAddressById(req.auth.userId, id);
@@ -43,7 +44,7 @@ export class AddressesController {
 
   @Patch(':id')
   async updateAddress(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
     @Body() dto: UpdateAddressDto,
   ) {
@@ -52,7 +53,7 @@ export class AddressesController {
 
   @Post(':id/default')
   async setDefault(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.addressesService.setDefaultAddress(req.auth.userId, id);
@@ -60,7 +61,7 @@ export class AddressesController {
 
   @Delete(':id')
   async deleteAddress(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.addressesService.deleteAddress(req.auth.userId, id);

@@ -317,9 +317,609 @@ as String?,
 
 
 /// @nodoc
+mixin _$OrderPaymentSummaryModel {
+
+ String get id; String get referenceId; String get provider; String get status; int? get attemptNumber; String? get hostedUrl; DateTime? get expiresAt; DateTime? get paidAt; String? get failureReason;
+/// Create a copy of OrderPaymentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OrderPaymentSummaryModelCopyWith<OrderPaymentSummaryModel> get copyWith => _$OrderPaymentSummaryModelCopyWithImpl<OrderPaymentSummaryModel>(this as OrderPaymentSummaryModel, _$identity);
+
+  /// Serializes this OrderPaymentSummaryModel to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OrderPaymentSummaryModel;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrderPaymentSummaryModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.referenceId, _this.referenceId) || other.referenceId == _this.referenceId)&&(identical(other.provider, _this.provider) || other.provider == _this.provider)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.attemptNumber, _this.attemptNumber) || other.attemptNumber == _this.attemptNumber)&&(identical(other.hostedUrl, _this.hostedUrl) || other.hostedUrl == _this.hostedUrl)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.paidAt, _this.paidAt) || other.paidAt == _this.paidAt)&&(identical(other.failureReason, _this.failureReason) || other.failureReason == _this.failureReason));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OrderPaymentSummaryModel;
+  return Object.hash(runtimeType,_this.id,_this.referenceId,_this.provider,_this.status,_this.attemptNumber,_this.hostedUrl,_this.expiresAt,_this.paidAt,_this.failureReason);
+}
+
+@override
+String toString() {
+  final _this = this as OrderPaymentSummaryModel;
+  return 'OrderPaymentSummaryModel(id: ${_this.id}, referenceId: ${_this.referenceId}, provider: ${_this.provider}, status: ${_this.status}, attemptNumber: ${_this.attemptNumber}, hostedUrl: ${_this.hostedUrl}, expiresAt: ${_this.expiresAt}, paidAt: ${_this.paidAt}, failureReason: ${_this.failureReason})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OrderPaymentSummaryModelCopyWith<$Res>  {
+  factory $OrderPaymentSummaryModelCopyWith(OrderPaymentSummaryModel value, $Res Function(OrderPaymentSummaryModel) _then) = _$OrderPaymentSummaryModelCopyWithImpl;
+@useResult
+$Res call({
+ String id, String referenceId, String provider, String status, int? attemptNumber, String? hostedUrl, DateTime? expiresAt, DateTime? paidAt, String? failureReason
+});
+
+
+
+
+}
+/// @nodoc
+class _$OrderPaymentSummaryModelCopyWithImpl<$Res>
+    implements $OrderPaymentSummaryModelCopyWith<$Res> {
+  _$OrderPaymentSummaryModelCopyWithImpl(this._self, this._then);
+
+  final OrderPaymentSummaryModel _self;
+  final $Res Function(OrderPaymentSummaryModel) _then;
+
+/// Create a copy of OrderPaymentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? referenceId = null,Object? provider = null,Object? status = null,Object? attemptNumber = freezed,Object? hostedUrl = freezed,Object? expiresAt = freezed,Object? paidAt = freezed,Object? failureReason = freezed,}) {
+  return _then(OrderPaymentSummaryModel(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,referenceId: null == referenceId ? _self.referenceId : referenceId // ignore: cast_nullable_to_non_nullable
+as String,provider: null == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,attemptNumber: freezed == attemptNumber ? _self.attemptNumber : attemptNumber // ignore: cast_nullable_to_non_nullable
+as int?,hostedUrl: freezed == hostedUrl ? _self.hostedUrl : hostedUrl // ignore: cast_nullable_to_non_nullable
+as String?,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,paidAt: freezed == paidAt ? _self.paidAt : paidAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OrderPaymentSummaryModel].
+extension OrderPaymentSummaryModelPatterns on OrderPaymentSummaryModel {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OrderPaymentSummaryModel value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OrderPaymentSummaryModel value)  $default,){
+final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OrderPaymentSummaryModel value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String referenceId,  String provider,  String status,  int? attemptNumber,  String? hostedUrl,  DateTime? expiresAt,  DateTime? paidAt,  String? failureReason)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel() when $default != null:
+return $default(_that.id,_that.referenceId,_that.provider,_that.status,_that.attemptNumber,_that.hostedUrl,_that.expiresAt,_that.paidAt,_that.failureReason);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String referenceId,  String provider,  String status,  int? attemptNumber,  String? hostedUrl,  DateTime? expiresAt,  DateTime? paidAt,  String? failureReason)  $default,) {final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel():
+return $default(_that.id,_that.referenceId,_that.provider,_that.status,_that.attemptNumber,_that.hostedUrl,_that.expiresAt,_that.paidAt,_that.failureReason);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String referenceId,  String provider,  String status,  int? attemptNumber,  String? hostedUrl,  DateTime? expiresAt,  DateTime? paidAt,  String? failureReason)?  $default,) {final _that = this;
+switch (_that) {
+case _OrderPaymentSummaryModel() when $default != null:
+return $default(_that.id,_that.referenceId,_that.provider,_that.status,_that.attemptNumber,_that.hostedUrl,_that.expiresAt,_that.paidAt,_that.failureReason);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OrderPaymentSummaryModel implements OrderPaymentSummaryModel {
+  const _OrderPaymentSummaryModel({required this.id, required this.referenceId, required this.provider, required this.status, this.attemptNumber, this.hostedUrl, this.expiresAt, this.paidAt, this.failureReason});
+  factory _OrderPaymentSummaryModel.fromJson(Map<String, dynamic> json) => _$OrderPaymentSummaryModelFromJson(json);
+
+@override final  String id;
+@override final  String referenceId;
+@override final  String provider;
+@override final  String status;
+@override final  int? attemptNumber;
+@override final  String? hostedUrl;
+@override final  DateTime? expiresAt;
+@override final  DateTime? paidAt;
+@override final  String? failureReason;
+
+/// Create a copy of OrderPaymentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OrderPaymentSummaryModelCopyWith<_OrderPaymentSummaryModel> get copyWith => __$OrderPaymentSummaryModelCopyWithImpl<_OrderPaymentSummaryModel>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OrderPaymentSummaryModelToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrderPaymentSummaryModel&&(identical(other.id, id) || other.id == id)&&(identical(other.referenceId, referenceId) || other.referenceId == referenceId)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.status, status) || other.status == status)&&(identical(other.attemptNumber, attemptNumber) || other.attemptNumber == attemptNumber)&&(identical(other.hostedUrl, hostedUrl) || other.hostedUrl == hostedUrl)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.paidAt, paidAt) || other.paidAt == paidAt)&&(identical(other.failureReason, failureReason) || other.failureReason == failureReason));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,referenceId,provider,status,attemptNumber,hostedUrl,expiresAt,paidAt,failureReason);
+}
+
+@override
+String toString() {
+    return 'OrderPaymentSummaryModel(id: $id, referenceId: $referenceId, provider: $provider, status: $status, attemptNumber: $attemptNumber, hostedUrl: $hostedUrl, expiresAt: $expiresAt, paidAt: $paidAt, failureReason: $failureReason)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OrderPaymentSummaryModelCopyWith<$Res> implements $OrderPaymentSummaryModelCopyWith<$Res> {
+  factory _$OrderPaymentSummaryModelCopyWith(_OrderPaymentSummaryModel value, $Res Function(_OrderPaymentSummaryModel) _then) = __$OrderPaymentSummaryModelCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String referenceId, String provider, String status, int? attemptNumber, String? hostedUrl, DateTime? expiresAt, DateTime? paidAt, String? failureReason
+});
+
+
+
+
+}
+/// @nodoc
+class __$OrderPaymentSummaryModelCopyWithImpl<$Res>
+    implements _$OrderPaymentSummaryModelCopyWith<$Res> {
+  __$OrderPaymentSummaryModelCopyWithImpl(this._self, this._then);
+
+  final _OrderPaymentSummaryModel _self;
+  final $Res Function(_OrderPaymentSummaryModel) _then;
+
+/// Create a copy of OrderPaymentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? referenceId = null,Object? provider = null,Object? status = null,Object? attemptNumber = freezed,Object? hostedUrl = freezed,Object? expiresAt = freezed,Object? paidAt = freezed,Object? failureReason = freezed,}) {
+  return _then(_OrderPaymentSummaryModel(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,referenceId: null == referenceId ? _self.referenceId : referenceId // ignore: cast_nullable_to_non_nullable
+as String,provider: null == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,attemptNumber: freezed == attemptNumber ? _self.attemptNumber : attemptNumber // ignore: cast_nullable_to_non_nullable
+as int?,hostedUrl: freezed == hostedUrl ? _self.hostedUrl : hostedUrl // ignore: cast_nullable_to_non_nullable
+as String?,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,paidAt: freezed == paidAt ? _self.paidAt : paidAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,failureReason: freezed == failureReason ? _self.failureReason : failureReason // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$OrderShipmentSummaryModel {
+
+ String get id; String get provider; String? get courierCode; String? get serviceCode; String get status; String? get trackingNumber; bool get isSimulated; String? get etd; List<Map<String, dynamic>> get trackingEvents; DateTime? get shippedAt; DateTime? get deliveredAt;
+/// Create a copy of OrderShipmentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OrderShipmentSummaryModelCopyWith<OrderShipmentSummaryModel> get copyWith => _$OrderShipmentSummaryModelCopyWithImpl<OrderShipmentSummaryModel>(this as OrderShipmentSummaryModel, _$identity);
+
+  /// Serializes this OrderShipmentSummaryModel to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OrderShipmentSummaryModel;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrderShipmentSummaryModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.provider, _this.provider) || other.provider == _this.provider)&&(identical(other.courierCode, _this.courierCode) || other.courierCode == _this.courierCode)&&(identical(other.serviceCode, _this.serviceCode) || other.serviceCode == _this.serviceCode)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.trackingNumber, _this.trackingNumber) || other.trackingNumber == _this.trackingNumber)&&(identical(other.isSimulated, _this.isSimulated) || other.isSimulated == _this.isSimulated)&&(identical(other.etd, _this.etd) || other.etd == _this.etd)&&const DeepCollectionEquality().equals(other.trackingEvents, _this.trackingEvents)&&(identical(other.shippedAt, _this.shippedAt) || other.shippedAt == _this.shippedAt)&&(identical(other.deliveredAt, _this.deliveredAt) || other.deliveredAt == _this.deliveredAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OrderShipmentSummaryModel;
+  return Object.hash(runtimeType,_this.id,_this.provider,_this.courierCode,_this.serviceCode,_this.status,_this.trackingNumber,_this.isSimulated,_this.etd,const DeepCollectionEquality().hash(_this.trackingEvents),_this.shippedAt,_this.deliveredAt);
+}
+
+@override
+String toString() {
+  final _this = this as OrderShipmentSummaryModel;
+  return 'OrderShipmentSummaryModel(id: ${_this.id}, provider: ${_this.provider}, courierCode: ${_this.courierCode}, serviceCode: ${_this.serviceCode}, status: ${_this.status}, trackingNumber: ${_this.trackingNumber}, isSimulated: ${_this.isSimulated}, etd: ${_this.etd}, trackingEvents: ${_this.trackingEvents}, shippedAt: ${_this.shippedAt}, deliveredAt: ${_this.deliveredAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OrderShipmentSummaryModelCopyWith<$Res>  {
+  factory $OrderShipmentSummaryModelCopyWith(OrderShipmentSummaryModel value, $Res Function(OrderShipmentSummaryModel) _then) = _$OrderShipmentSummaryModelCopyWithImpl;
+@useResult
+$Res call({
+ String id, String provider, String? courierCode, String? serviceCode, String status, String? trackingNumber, bool isSimulated, String? etd, List<Map<String, dynamic>> trackingEvents, DateTime? shippedAt, DateTime? deliveredAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$OrderShipmentSummaryModelCopyWithImpl<$Res>
+    implements $OrderShipmentSummaryModelCopyWith<$Res> {
+  _$OrderShipmentSummaryModelCopyWithImpl(this._self, this._then);
+
+  final OrderShipmentSummaryModel _self;
+  final $Res Function(OrderShipmentSummaryModel) _then;
+
+/// Create a copy of OrderShipmentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? provider = null,Object? courierCode = freezed,Object? serviceCode = freezed,Object? status = null,Object? trackingNumber = freezed,Object? isSimulated = null,Object? etd = freezed,Object? trackingEvents = null,Object? shippedAt = freezed,Object? deliveredAt = freezed,}) {
+  return _then(OrderShipmentSummaryModel(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,provider: null == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
+as String,courierCode: freezed == courierCode ? _self.courierCode : courierCode // ignore: cast_nullable_to_non_nullable
+as String?,serviceCode: freezed == serviceCode ? _self.serviceCode : serviceCode // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,trackingNumber: freezed == trackingNumber ? _self.trackingNumber : trackingNumber // ignore: cast_nullable_to_non_nullable
+as String?,isSimulated: null == isSimulated ? _self.isSimulated : isSimulated // ignore: cast_nullable_to_non_nullable
+as bool,etd: freezed == etd ? _self.etd : etd // ignore: cast_nullable_to_non_nullable
+as String?,trackingEvents: null == trackingEvents ? _self.trackingEvents : trackingEvents // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,shippedAt: freezed == shippedAt ? _self.shippedAt : shippedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,deliveredAt: freezed == deliveredAt ? _self.deliveredAt : deliveredAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OrderShipmentSummaryModel].
+extension OrderShipmentSummaryModelPatterns on OrderShipmentSummaryModel {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OrderShipmentSummaryModel value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OrderShipmentSummaryModel value)  $default,){
+final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OrderShipmentSummaryModel value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String provider,  String? courierCode,  String? serviceCode,  String status,  String? trackingNumber,  bool isSimulated,  String? etd,  List<Map<String, dynamic>> trackingEvents,  DateTime? shippedAt,  DateTime? deliveredAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel() when $default != null:
+return $default(_that.id,_that.provider,_that.courierCode,_that.serviceCode,_that.status,_that.trackingNumber,_that.isSimulated,_that.etd,_that.trackingEvents,_that.shippedAt,_that.deliveredAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String provider,  String? courierCode,  String? serviceCode,  String status,  String? trackingNumber,  bool isSimulated,  String? etd,  List<Map<String, dynamic>> trackingEvents,  DateTime? shippedAt,  DateTime? deliveredAt)  $default,) {final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel():
+return $default(_that.id,_that.provider,_that.courierCode,_that.serviceCode,_that.status,_that.trackingNumber,_that.isSimulated,_that.etd,_that.trackingEvents,_that.shippedAt,_that.deliveredAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String provider,  String? courierCode,  String? serviceCode,  String status,  String? trackingNumber,  bool isSimulated,  String? etd,  List<Map<String, dynamic>> trackingEvents,  DateTime? shippedAt,  DateTime? deliveredAt)?  $default,) {final _that = this;
+switch (_that) {
+case _OrderShipmentSummaryModel() when $default != null:
+return $default(_that.id,_that.provider,_that.courierCode,_that.serviceCode,_that.status,_that.trackingNumber,_that.isSimulated,_that.etd,_that.trackingEvents,_that.shippedAt,_that.deliveredAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OrderShipmentSummaryModel implements OrderShipmentSummaryModel {
+  const _OrderShipmentSummaryModel({required this.id, this.provider = 'MOCK', this.courierCode, this.serviceCode, required this.status, this.trackingNumber, this.isSimulated = true, this.etd,  List<Map<String, dynamic>> trackingEvents = const <Map<String, dynamic>>[], this.shippedAt, this.deliveredAt}): _trackingEvents = trackingEvents;
+  factory _OrderShipmentSummaryModel.fromJson(Map<String, dynamic> json) => _$OrderShipmentSummaryModelFromJson(json);
+
+@override final  String id;
+@override@JsonKey() final  String provider;
+@override final  String? courierCode;
+@override final  String? serviceCode;
+@override final  String status;
+@override final  String? trackingNumber;
+@override@JsonKey() final  bool isSimulated;
+@override final  String? etd;
+ final  List<Map<String, dynamic>> _trackingEvents;
+@override@JsonKey() List<Map<String, dynamic>> get trackingEvents {
+  if (_trackingEvents is EqualUnmodifiableListView) return _trackingEvents;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_trackingEvents);
+}
+
+@override final  DateTime? shippedAt;
+@override final  DateTime? deliveredAt;
+
+/// Create a copy of OrderShipmentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OrderShipmentSummaryModelCopyWith<_OrderShipmentSummaryModel> get copyWith => __$OrderShipmentSummaryModelCopyWithImpl<_OrderShipmentSummaryModel>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OrderShipmentSummaryModelToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrderShipmentSummaryModel&&(identical(other.id, id) || other.id == id)&&(identical(other.provider, provider) || other.provider == provider)&&(identical(other.courierCode, courierCode) || other.courierCode == courierCode)&&(identical(other.serviceCode, serviceCode) || other.serviceCode == serviceCode)&&(identical(other.status, status) || other.status == status)&&(identical(other.trackingNumber, trackingNumber) || other.trackingNumber == trackingNumber)&&(identical(other.isSimulated, isSimulated) || other.isSimulated == isSimulated)&&(identical(other.etd, etd) || other.etd == etd)&&const DeepCollectionEquality().equals(other.trackingEvents, _trackingEvents)&&(identical(other.shippedAt, shippedAt) || other.shippedAt == shippedAt)&&(identical(other.deliveredAt, deliveredAt) || other.deliveredAt == deliveredAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,provider,courierCode,serviceCode,status,trackingNumber,isSimulated,etd,const DeepCollectionEquality().hash(_trackingEvents),shippedAt,deliveredAt);
+}
+
+@override
+String toString() {
+    return 'OrderShipmentSummaryModel(id: $id, provider: $provider, courierCode: $courierCode, serviceCode: $serviceCode, status: $status, trackingNumber: $trackingNumber, isSimulated: $isSimulated, etd: $etd, trackingEvents: $trackingEvents, shippedAt: $shippedAt, deliveredAt: $deliveredAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OrderShipmentSummaryModelCopyWith<$Res> implements $OrderShipmentSummaryModelCopyWith<$Res> {
+  factory _$OrderShipmentSummaryModelCopyWith(_OrderShipmentSummaryModel value, $Res Function(_OrderShipmentSummaryModel) _then) = __$OrderShipmentSummaryModelCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String provider, String? courierCode, String? serviceCode, String status, String? trackingNumber, bool isSimulated, String? etd, List<Map<String, dynamic>> trackingEvents, DateTime? shippedAt, DateTime? deliveredAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$OrderShipmentSummaryModelCopyWithImpl<$Res>
+    implements _$OrderShipmentSummaryModelCopyWith<$Res> {
+  __$OrderShipmentSummaryModelCopyWithImpl(this._self, this._then);
+
+  final _OrderShipmentSummaryModel _self;
+  final $Res Function(_OrderShipmentSummaryModel) _then;
+
+/// Create a copy of OrderShipmentSummaryModel
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? provider = null,Object? courierCode = freezed,Object? serviceCode = freezed,Object? status = null,Object? trackingNumber = freezed,Object? isSimulated = null,Object? etd = freezed,Object? trackingEvents = null,Object? shippedAt = freezed,Object? deliveredAt = freezed,}) {
+  return _then(_OrderShipmentSummaryModel(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,provider: null == provider ? _self.provider : provider // ignore: cast_nullable_to_non_nullable
+as String,courierCode: freezed == courierCode ? _self.courierCode : courierCode // ignore: cast_nullable_to_non_nullable
+as String?,serviceCode: freezed == serviceCode ? _self.serviceCode : serviceCode // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,trackingNumber: freezed == trackingNumber ? _self.trackingNumber : trackingNumber // ignore: cast_nullable_to_non_nullable
+as String?,isSimulated: null == isSimulated ? _self.isSimulated : isSimulated // ignore: cast_nullable_to_non_nullable
+as bool,etd: freezed == etd ? _self.etd : etd // ignore: cast_nullable_to_non_nullable
+as String?,trackingEvents: null == trackingEvents ? _self._trackingEvents : trackingEvents // ignore: cast_nullable_to_non_nullable
+as List<Map<String, dynamic>>,shippedAt: freezed == shippedAt ? _self.shippedAt : shippedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,deliveredAt: freezed == deliveredAt ? _self.deliveredAt : deliveredAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$OrderModel {
 
- String get id; String get orderNumber; String get status; String get currency; num get subtotal; num get shippingFee; num get discountAmount; num get totalAmount; String get shippingProvider; String get shippingService; Map<String, dynamic>? get shippingAddress; String? get notes; List<OrderItemModel> get items; int? get itemsCount; String? get firstItemName; String? get firstItemImage; DateTime? get createdAt;
+ String get id; String get orderNumber; String get status; String get currency; num get subtotal; num get shippingFee; num get discountAmount; num get totalAmount; String get shippingProvider; String get shippingService; int? get shippingWeightGrams; String? get shippingEtd; OrderShipmentSummaryModel? get shipment; Map<String, dynamic>? get shippingAddress; String? get notes; List<OrderItemModel> get items; int? get itemsCount; String? get firstItemName; String? get firstItemImage; DateTime? get paymentExpiresAt; DateTime? get paidAt; DateTime? get cancelledAt; OrderPaymentSummaryModel? get latestPayment; DateTime? get createdAt; DateTime? get updatedAt;
 /// Create a copy of OrderModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -333,20 +933,20 @@ $OrderModelCopyWith<OrderModel> get copyWith => _$OrderModelCopyWithImpl<OrderMo
 @override
 bool operator ==(Object other) {
   final _this = this as OrderModel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrderModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.orderNumber, _this.orderNumber) || other.orderNumber == _this.orderNumber)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.subtotal, _this.subtotal) || other.subtotal == _this.subtotal)&&(identical(other.shippingFee, _this.shippingFee) || other.shippingFee == _this.shippingFee)&&(identical(other.discountAmount, _this.discountAmount) || other.discountAmount == _this.discountAmount)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.shippingProvider, _this.shippingProvider) || other.shippingProvider == _this.shippingProvider)&&(identical(other.shippingService, _this.shippingService) || other.shippingService == _this.shippingService)&&const DeepCollectionEquality().equals(other.shippingAddress, _this.shippingAddress)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.itemsCount, _this.itemsCount) || other.itemsCount == _this.itemsCount)&&(identical(other.firstItemName, _this.firstItemName) || other.firstItemName == _this.firstItemName)&&(identical(other.firstItemImage, _this.firstItemImage) || other.firstItemImage == _this.firstItemImage)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrderModel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.orderNumber, _this.orderNumber) || other.orderNumber == _this.orderNumber)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.currency, _this.currency) || other.currency == _this.currency)&&(identical(other.subtotal, _this.subtotal) || other.subtotal == _this.subtotal)&&(identical(other.shippingFee, _this.shippingFee) || other.shippingFee == _this.shippingFee)&&(identical(other.discountAmount, _this.discountAmount) || other.discountAmount == _this.discountAmount)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.shippingProvider, _this.shippingProvider) || other.shippingProvider == _this.shippingProvider)&&(identical(other.shippingService, _this.shippingService) || other.shippingService == _this.shippingService)&&(identical(other.shippingWeightGrams, _this.shippingWeightGrams) || other.shippingWeightGrams == _this.shippingWeightGrams)&&(identical(other.shippingEtd, _this.shippingEtd) || other.shippingEtd == _this.shippingEtd)&&(identical(other.shipment, _this.shipment) || other.shipment == _this.shipment)&&const DeepCollectionEquality().equals(other.shippingAddress, _this.shippingAddress)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.itemsCount, _this.itemsCount) || other.itemsCount == _this.itemsCount)&&(identical(other.firstItemName, _this.firstItemName) || other.firstItemName == _this.firstItemName)&&(identical(other.firstItemImage, _this.firstItemImage) || other.firstItemImage == _this.firstItemImage)&&(identical(other.paymentExpiresAt, _this.paymentExpiresAt) || other.paymentExpiresAt == _this.paymentExpiresAt)&&(identical(other.paidAt, _this.paidAt) || other.paidAt == _this.paidAt)&&(identical(other.cancelledAt, _this.cancelledAt) || other.cancelledAt == _this.cancelledAt)&&(identical(other.latestPayment, _this.latestPayment) || other.latestPayment == _this.latestPayment)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as OrderModel;
-  return Object.hash(runtimeType,_this.id,_this.orderNumber,_this.status,_this.currency,_this.subtotal,_this.shippingFee,_this.discountAmount,_this.totalAmount,_this.shippingProvider,_this.shippingService,const DeepCollectionEquality().hash(_this.shippingAddress),_this.notes,const DeepCollectionEquality().hash(_this.items),_this.itemsCount,_this.firstItemName,_this.firstItemImage,_this.createdAt);
+  return Object.hashAll([runtimeType,_this.id,_this.orderNumber,_this.status,_this.currency,_this.subtotal,_this.shippingFee,_this.discountAmount,_this.totalAmount,_this.shippingProvider,_this.shippingService,_this.shippingWeightGrams,_this.shippingEtd,_this.shipment,const DeepCollectionEquality().hash(_this.shippingAddress),_this.notes,const DeepCollectionEquality().hash(_this.items),_this.itemsCount,_this.firstItemName,_this.firstItemImage,_this.paymentExpiresAt,_this.paidAt,_this.cancelledAt,_this.latestPayment,_this.createdAt,_this.updatedAt]);
 }
 
 @override
 String toString() {
   final _this = this as OrderModel;
-  return 'OrderModel(id: ${_this.id}, orderNumber: ${_this.orderNumber}, status: ${_this.status}, currency: ${_this.currency}, subtotal: ${_this.subtotal}, shippingFee: ${_this.shippingFee}, discountAmount: ${_this.discountAmount}, totalAmount: ${_this.totalAmount}, shippingProvider: ${_this.shippingProvider}, shippingService: ${_this.shippingService}, shippingAddress: ${_this.shippingAddress}, notes: ${_this.notes}, items: ${_this.items}, itemsCount: ${_this.itemsCount}, firstItemName: ${_this.firstItemName}, firstItemImage: ${_this.firstItemImage}, createdAt: ${_this.createdAt})';
+  return 'OrderModel(id: ${_this.id}, orderNumber: ${_this.orderNumber}, status: ${_this.status}, currency: ${_this.currency}, subtotal: ${_this.subtotal}, shippingFee: ${_this.shippingFee}, discountAmount: ${_this.discountAmount}, totalAmount: ${_this.totalAmount}, shippingProvider: ${_this.shippingProvider}, shippingService: ${_this.shippingService}, shippingWeightGrams: ${_this.shippingWeightGrams}, shippingEtd: ${_this.shippingEtd}, shipment: ${_this.shipment}, shippingAddress: ${_this.shippingAddress}, notes: ${_this.notes}, items: ${_this.items}, itemsCount: ${_this.itemsCount}, firstItemName: ${_this.firstItemName}, firstItemImage: ${_this.firstItemImage}, paymentExpiresAt: ${_this.paymentExpiresAt}, paidAt: ${_this.paidAt}, cancelledAt: ${_this.cancelledAt}, latestPayment: ${_this.latestPayment}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -357,11 +957,11 @@ abstract mixin class $OrderModelCopyWith<$Res>  {
   factory $OrderModelCopyWith(OrderModel value, $Res Function(OrderModel) _then) = _$OrderModelCopyWithImpl;
 @useResult
 $Res call({
- String id, String orderNumber, String status, String currency, num subtotal, num shippingFee, num discountAmount, num totalAmount, String shippingProvider, String shippingService, Map<String, dynamic>? shippingAddress, String? notes, List<OrderItemModel> items, int? itemsCount, String? firstItemName, String? firstItemImage, DateTime? createdAt
+ String id, String orderNumber, String status, String currency, num subtotal, num shippingFee, num discountAmount, num totalAmount, String shippingProvider, String shippingService, int? shippingWeightGrams, String? shippingEtd, OrderShipmentSummaryModel? shipment, Map<String, dynamic>? shippingAddress, String? notes, List<OrderItemModel> items, int? itemsCount, String? firstItemName, String? firstItemImage, DateTime? paymentExpiresAt, DateTime? paidAt, DateTime? cancelledAt, OrderPaymentSummaryModel? latestPayment, DateTime? createdAt, DateTime? updatedAt
 });
 
 
-
+$OrderShipmentSummaryModelCopyWith<$Res>? get shipment;$OrderPaymentSummaryModelCopyWith<$Res>? get latestPayment;
 
 }
 /// @nodoc
@@ -374,7 +974,7 @@ class _$OrderModelCopyWithImpl<$Res>
 
 /// Create a copy of OrderModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNumber = null,Object? status = null,Object? currency = null,Object? subtotal = null,Object? shippingFee = null,Object? discountAmount = null,Object? totalAmount = null,Object? shippingProvider = null,Object? shippingService = null,Object? shippingAddress = freezed,Object? notes = freezed,Object? items = null,Object? itemsCount = freezed,Object? firstItemName = freezed,Object? firstItemImage = freezed,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNumber = null,Object? status = null,Object? currency = null,Object? subtotal = null,Object? shippingFee = null,Object? discountAmount = null,Object? totalAmount = null,Object? shippingProvider = null,Object? shippingService = null,Object? shippingWeightGrams = freezed,Object? shippingEtd = freezed,Object? shipment = freezed,Object? shippingAddress = freezed,Object? notes = freezed,Object? items = null,Object? itemsCount = freezed,Object? firstItemName = freezed,Object? firstItemImage = freezed,Object? paymentExpiresAt = freezed,Object? paidAt = freezed,Object? cancelledAt = freezed,Object? latestPayment = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(OrderModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderNumber: null == orderNumber ? _self.orderNumber : orderNumber // ignore: cast_nullable_to_non_nullable
@@ -386,17 +986,49 @@ as num,discountAmount: null == discountAmount ? _self.discountAmount : discountA
 as num,totalAmount: null == totalAmount ? _self.totalAmount : totalAmount // ignore: cast_nullable_to_non_nullable
 as num,shippingProvider: null == shippingProvider ? _self.shippingProvider : shippingProvider // ignore: cast_nullable_to_non_nullable
 as String,shippingService: null == shippingService ? _self.shippingService : shippingService // ignore: cast_nullable_to_non_nullable
-as String,shippingAddress: freezed == shippingAddress ? _self.shippingAddress : shippingAddress // ignore: cast_nullable_to_non_nullable
+as String,shippingWeightGrams: freezed == shippingWeightGrams ? _self.shippingWeightGrams : shippingWeightGrams // ignore: cast_nullable_to_non_nullable
+as int?,shippingEtd: freezed == shippingEtd ? _self.shippingEtd : shippingEtd // ignore: cast_nullable_to_non_nullable
+as String?,shipment: freezed == shipment ? _self.shipment : shipment // ignore: cast_nullable_to_non_nullable
+as OrderShipmentSummaryModel?,shippingAddress: freezed == shippingAddress ? _self.shippingAddress : shippingAddress // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>?,notes: freezed == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<OrderItemModel>,itemsCount: freezed == itemsCount ? _self.itemsCount : itemsCount // ignore: cast_nullable_to_non_nullable
 as int?,firstItemName: freezed == firstItemName ? _self.firstItemName : firstItemName // ignore: cast_nullable_to_non_nullable
 as String?,firstItemImage: freezed == firstItemImage ? _self.firstItemImage : firstItemImage // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,paymentExpiresAt: freezed == paymentExpiresAt ? _self.paymentExpiresAt : paymentExpiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,paidAt: freezed == paidAt ? _self.paidAt : paidAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,latestPayment: freezed == latestPayment ? _self.latestPayment : latestPayment // ignore: cast_nullable_to_non_nullable
+as OrderPaymentSummaryModel?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
+/// Create a copy of OrderModel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OrderShipmentSummaryModelCopyWith<$Res>? get shipment {
+    if (_self.shipment == null) {
+    return null;
+  }
 
+  return $OrderShipmentSummaryModelCopyWith<$Res>(_self.shipment!, (value) {
+    return _then(_self.copyWith(shipment: value));
+  });
+}/// Create a copy of OrderModel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OrderPaymentSummaryModelCopyWith<$Res>? get latestPayment {
+    if (_self.latestPayment == null) {
+    return null;
+  }
+
+  return $OrderPaymentSummaryModelCopyWith<$Res>(_self.latestPayment!, (value) {
+    return _then(_self.copyWith(latestPayment: value));
+  });
+}
 }
 
 
@@ -478,10 +1110,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  int? shippingWeightGrams,  String? shippingEtd,  OrderShipmentSummaryModel? shipment,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? paymentExpiresAt,  DateTime? paidAt,  DateTime? cancelledAt,  OrderPaymentSummaryModel? latestPayment,  DateTime? createdAt,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OrderModel() when $default != null:
-return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.createdAt);case _:
+return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingWeightGrams,_that.shippingEtd,_that.shipment,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.paymentExpiresAt,_that.paidAt,_that.cancelledAt,_that.latestPayment,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -499,10 +1131,10 @@ return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.sub
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  int? shippingWeightGrams,  String? shippingEtd,  OrderShipmentSummaryModel? shipment,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? paymentExpiresAt,  DateTime? paidAt,  DateTime? cancelledAt,  OrderPaymentSummaryModel? latestPayment,  DateTime? createdAt,  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _OrderModel():
-return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.createdAt);case _:
+return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingWeightGrams,_that.shippingEtd,_that.shipment,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.paymentExpiresAt,_that.paidAt,_that.cancelledAt,_that.latestPayment,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -519,10 +1151,10 @@ return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.sub
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String orderNumber,  String status,  String currency,  num subtotal,  num shippingFee,  num discountAmount,  num totalAmount,  String shippingProvider,  String shippingService,  int? shippingWeightGrams,  String? shippingEtd,  OrderShipmentSummaryModel? shipment,  Map<String, dynamic>? shippingAddress,  String? notes,  List<OrderItemModel> items,  int? itemsCount,  String? firstItemName,  String? firstItemImage,  DateTime? paymentExpiresAt,  DateTime? paidAt,  DateTime? cancelledAt,  OrderPaymentSummaryModel? latestPayment,  DateTime? createdAt,  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _OrderModel() when $default != null:
-return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.createdAt);case _:
+return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.subtotal,_that.shippingFee,_that.discountAmount,_that.totalAmount,_that.shippingProvider,_that.shippingService,_that.shippingWeightGrams,_that.shippingEtd,_that.shipment,_that.shippingAddress,_that.notes,_that.items,_that.itemsCount,_that.firstItemName,_that.firstItemImage,_that.paymentExpiresAt,_that.paidAt,_that.cancelledAt,_that.latestPayment,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -534,7 +1166,7 @@ return $default(_that.id,_that.orderNumber,_that.status,_that.currency,_that.sub
 @JsonSerializable()
 
 class _OrderModel extends OrderModel {
-  const _OrderModel({required this.id, required this.orderNumber, required this.status, this.currency = 'IDR', required this.subtotal, required this.shippingFee, this.discountAmount = 0, required this.totalAmount, required this.shippingProvider, required this.shippingService,  Map<String, dynamic>? shippingAddress, this.notes,  List<OrderItemModel> items = const <OrderItemModel>[], this.itemsCount, this.firstItemName, this.firstItemImage, this.createdAt}): _shippingAddress = shippingAddress,_items = items,super._();
+  const _OrderModel({required this.id, required this.orderNumber, required this.status, this.currency = 'IDR', required this.subtotal, required this.shippingFee, this.discountAmount = 0, required this.totalAmount, required this.shippingProvider, required this.shippingService, this.shippingWeightGrams, this.shippingEtd, this.shipment,  Map<String, dynamic>? shippingAddress, this.notes,  List<OrderItemModel> items = const <OrderItemModel>[], this.itemsCount, this.firstItemName, this.firstItemImage, this.paymentExpiresAt, this.paidAt, this.cancelledAt, this.latestPayment, this.createdAt, this.updatedAt}): _shippingAddress = shippingAddress,_items = items,super._();
   factory _OrderModel.fromJson(Map<String, dynamic> json) => _$OrderModelFromJson(json);
 
 @override final  String id;
@@ -547,6 +1179,9 @@ class _OrderModel extends OrderModel {
 @override final  num totalAmount;
 @override final  String shippingProvider;
 @override final  String shippingService;
+@override final  int? shippingWeightGrams;
+@override final  String? shippingEtd;
+@override final  OrderShipmentSummaryModel? shipment;
  final  Map<String, dynamic>? _shippingAddress;
 @override Map<String, dynamic>? get shippingAddress {
   final value = _shippingAddress;
@@ -567,7 +1202,12 @@ class _OrderModel extends OrderModel {
 @override final  int? itemsCount;
 @override final  String? firstItemName;
 @override final  String? firstItemImage;
+@override final  DateTime? paymentExpiresAt;
+@override final  DateTime? paidAt;
+@override final  DateTime? cancelledAt;
+@override final  OrderPaymentSummaryModel? latestPayment;
 @override final  DateTime? createdAt;
+@override final  DateTime? updatedAt;
 
 /// Create a copy of OrderModel
 /// with the given fields replaced by the non-null parameter values.
@@ -582,18 +1222,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrderModel&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.status, status) || other.status == status)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.subtotal, subtotal) || other.subtotal == subtotal)&&(identical(other.shippingFee, shippingFee) || other.shippingFee == shippingFee)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.shippingProvider, shippingProvider) || other.shippingProvider == shippingProvider)&&(identical(other.shippingService, shippingService) || other.shippingService == shippingService)&&const DeepCollectionEquality().equals(other.shippingAddress, _shippingAddress)&&(identical(other.notes, notes) || other.notes == notes)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.itemsCount, itemsCount) || other.itemsCount == itemsCount)&&(identical(other.firstItemName, firstItemName) || other.firstItemName == firstItemName)&&(identical(other.firstItemImage, firstItemImage) || other.firstItemImage == firstItemImage)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrderModel&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.status, status) || other.status == status)&&(identical(other.currency, currency) || other.currency == currency)&&(identical(other.subtotal, subtotal) || other.subtotal == subtotal)&&(identical(other.shippingFee, shippingFee) || other.shippingFee == shippingFee)&&(identical(other.discountAmount, discountAmount) || other.discountAmount == discountAmount)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.shippingProvider, shippingProvider) || other.shippingProvider == shippingProvider)&&(identical(other.shippingService, shippingService) || other.shippingService == shippingService)&&(identical(other.shippingWeightGrams, shippingWeightGrams) || other.shippingWeightGrams == shippingWeightGrams)&&(identical(other.shippingEtd, shippingEtd) || other.shippingEtd == shippingEtd)&&(identical(other.shipment, shipment) || other.shipment == shipment)&&const DeepCollectionEquality().equals(other.shippingAddress, _shippingAddress)&&(identical(other.notes, notes) || other.notes == notes)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.itemsCount, itemsCount) || other.itemsCount == itemsCount)&&(identical(other.firstItemName, firstItemName) || other.firstItemName == firstItemName)&&(identical(other.firstItemImage, firstItemImage) || other.firstItemImage == firstItemImage)&&(identical(other.paymentExpiresAt, paymentExpiresAt) || other.paymentExpiresAt == paymentExpiresAt)&&(identical(other.paidAt, paidAt) || other.paidAt == paidAt)&&(identical(other.cancelledAt, cancelledAt) || other.cancelledAt == cancelledAt)&&(identical(other.latestPayment, latestPayment) || other.latestPayment == latestPayment)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,orderNumber,status,currency,subtotal,shippingFee,discountAmount,totalAmount,shippingProvider,shippingService,const DeepCollectionEquality().hash(_shippingAddress),notes,const DeepCollectionEquality().hash(_items),itemsCount,firstItemName,firstItemImage,createdAt);
+    return Object.hashAll([runtimeType,id,orderNumber,status,currency,subtotal,shippingFee,discountAmount,totalAmount,shippingProvider,shippingService,shippingWeightGrams,shippingEtd,shipment,const DeepCollectionEquality().hash(_shippingAddress),notes,const DeepCollectionEquality().hash(_items),itemsCount,firstItemName,firstItemImage,paymentExpiresAt,paidAt,cancelledAt,latestPayment,createdAt,updatedAt]);
 }
 
 @override
 String toString() {
-    return 'OrderModel(id: $id, orderNumber: $orderNumber, status: $status, currency: $currency, subtotal: $subtotal, shippingFee: $shippingFee, discountAmount: $discountAmount, totalAmount: $totalAmount, shippingProvider: $shippingProvider, shippingService: $shippingService, shippingAddress: $shippingAddress, notes: $notes, items: $items, itemsCount: $itemsCount, firstItemName: $firstItemName, firstItemImage: $firstItemImage, createdAt: $createdAt)';
+    return 'OrderModel(id: $id, orderNumber: $orderNumber, status: $status, currency: $currency, subtotal: $subtotal, shippingFee: $shippingFee, discountAmount: $discountAmount, totalAmount: $totalAmount, shippingProvider: $shippingProvider, shippingService: $shippingService, shippingWeightGrams: $shippingWeightGrams, shippingEtd: $shippingEtd, shipment: $shipment, shippingAddress: $shippingAddress, notes: $notes, items: $items, itemsCount: $itemsCount, firstItemName: $firstItemName, firstItemImage: $firstItemImage, paymentExpiresAt: $paymentExpiresAt, paidAt: $paidAt, cancelledAt: $cancelledAt, latestPayment: $latestPayment, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -604,11 +1244,11 @@ abstract mixin class _$OrderModelCopyWith<$Res> implements $OrderModelCopyWith<$
   factory _$OrderModelCopyWith(_OrderModel value, $Res Function(_OrderModel) _then) = __$OrderModelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String orderNumber, String status, String currency, num subtotal, num shippingFee, num discountAmount, num totalAmount, String shippingProvider, String shippingService, Map<String, dynamic>? shippingAddress, String? notes, List<OrderItemModel> items, int? itemsCount, String? firstItemName, String? firstItemImage, DateTime? createdAt
+ String id, String orderNumber, String status, String currency, num subtotal, num shippingFee, num discountAmount, num totalAmount, String shippingProvider, String shippingService, int? shippingWeightGrams, String? shippingEtd, OrderShipmentSummaryModel? shipment, Map<String, dynamic>? shippingAddress, String? notes, List<OrderItemModel> items, int? itemsCount, String? firstItemName, String? firstItemImage, DateTime? paymentExpiresAt, DateTime? paidAt, DateTime? cancelledAt, OrderPaymentSummaryModel? latestPayment, DateTime? createdAt, DateTime? updatedAt
 });
 
 
-
+@override $OrderShipmentSummaryModelCopyWith<$Res>? get shipment;@override $OrderPaymentSummaryModelCopyWith<$Res>? get latestPayment;
 
 }
 /// @nodoc
@@ -621,7 +1261,7 @@ class __$OrderModelCopyWithImpl<$Res>
 
 /// Create a copy of OrderModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNumber = null,Object? status = null,Object? currency = null,Object? subtotal = null,Object? shippingFee = null,Object? discountAmount = null,Object? totalAmount = null,Object? shippingProvider = null,Object? shippingService = null,Object? shippingAddress = freezed,Object? notes = freezed,Object? items = null,Object? itemsCount = freezed,Object? firstItemName = freezed,Object? firstItemImage = freezed,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNumber = null,Object? status = null,Object? currency = null,Object? subtotal = null,Object? shippingFee = null,Object? discountAmount = null,Object? totalAmount = null,Object? shippingProvider = null,Object? shippingService = null,Object? shippingWeightGrams = freezed,Object? shippingEtd = freezed,Object? shipment = freezed,Object? shippingAddress = freezed,Object? notes = freezed,Object? items = null,Object? itemsCount = freezed,Object? firstItemName = freezed,Object? firstItemImage = freezed,Object? paymentExpiresAt = freezed,Object? paidAt = freezed,Object? cancelledAt = freezed,Object? latestPayment = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(_OrderModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderNumber: null == orderNumber ? _self.orderNumber : orderNumber // ignore: cast_nullable_to_non_nullable
@@ -633,18 +1273,50 @@ as num,discountAmount: null == discountAmount ? _self.discountAmount : discountA
 as num,totalAmount: null == totalAmount ? _self.totalAmount : totalAmount // ignore: cast_nullable_to_non_nullable
 as num,shippingProvider: null == shippingProvider ? _self.shippingProvider : shippingProvider // ignore: cast_nullable_to_non_nullable
 as String,shippingService: null == shippingService ? _self.shippingService : shippingService // ignore: cast_nullable_to_non_nullable
-as String,shippingAddress: freezed == shippingAddress ? _self._shippingAddress : shippingAddress // ignore: cast_nullable_to_non_nullable
+as String,shippingWeightGrams: freezed == shippingWeightGrams ? _self.shippingWeightGrams : shippingWeightGrams // ignore: cast_nullable_to_non_nullable
+as int?,shippingEtd: freezed == shippingEtd ? _self.shippingEtd : shippingEtd // ignore: cast_nullable_to_non_nullable
+as String?,shipment: freezed == shipment ? _self.shipment : shipment // ignore: cast_nullable_to_non_nullable
+as OrderShipmentSummaryModel?,shippingAddress: freezed == shippingAddress ? _self._shippingAddress : shippingAddress // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>?,notes: freezed == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
 as String?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<OrderItemModel>,itemsCount: freezed == itemsCount ? _self.itemsCount : itemsCount // ignore: cast_nullable_to_non_nullable
 as int?,firstItemName: freezed == firstItemName ? _self.firstItemName : firstItemName // ignore: cast_nullable_to_non_nullable
 as String?,firstItemImage: freezed == firstItemImage ? _self.firstItemImage : firstItemImage // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,paymentExpiresAt: freezed == paymentExpiresAt ? _self.paymentExpiresAt : paymentExpiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,paidAt: freezed == paidAt ? _self.paidAt : paidAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,cancelledAt: freezed == cancelledAt ? _self.cancelledAt : cancelledAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,latestPayment: freezed == latestPayment ? _self.latestPayment : latestPayment // ignore: cast_nullable_to_non_nullable
+as OrderPaymentSummaryModel?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
 
+/// Create a copy of OrderModel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OrderShipmentSummaryModelCopyWith<$Res>? get shipment {
+    if (_self.shipment == null) {
+    return null;
+  }
 
+  return $OrderShipmentSummaryModelCopyWith<$Res>(_self.shipment!, (value) {
+    return _then(_self.copyWith(shipment: value));
+  });
+}/// Create a copy of OrderModel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OrderPaymentSummaryModelCopyWith<$Res>? get latestPayment {
+    if (_self.latestPayment == null) {
+    return null;
+  }
+
+  return $OrderPaymentSummaryModelCopyWith<$Res>(_self.latestPayment!, (value) {
+    return _then(_self.copyWith(latestPayment: value));
+  });
+}
 }
 
 // dart format on

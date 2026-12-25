@@ -31,9 +31,10 @@ describe('WishlistService', () => {
         count: (jest.fn() as any).mockResolvedValue(1),
       },
       product: {
-        findUnique: (jest.fn() as any).mockResolvedValue({
+        findFirst: (jest.fn() as any).mockResolvedValue({
           id: 'prod-1',
           name: 'Cream Overshirt',
+          status: 'PUBLISHED',
         }),
       },
     };

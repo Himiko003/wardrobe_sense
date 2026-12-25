@@ -74,17 +74,17 @@ abstract final class AppType {
     );
   }
 
-  /// Metadata / Price / Match Scores / Boutique Tags: DM Mono (Uppercase, letterSpacing: 1.2)
+  /// Metadata / Price / Match Scores / Boutique Tags: DM Mono (Uppercase, minimum 11px readable)
   static TextStyle label({
-    double size = 11.0,
+    double size = 11.5,
     Color? color,
     FontWeight weight = FontWeight.w500,
-    double tracking = 1.2,
+    double tracking = 0.8,
   }) {
     return GoogleFonts.dmMono(
       fontSize: size,
       fontWeight: weight,
-      height: 1.2,
+      height: 1.25,
       letterSpacing: tracking,
       color: color ?? AppColors.secondaryMutedText,
     );
@@ -126,9 +126,9 @@ abstract final class AppType {
       bodySmall: body(12, color: AppColors.secondaryMutedText),
 
       // Boutique Metadata & Labels (DM Mono / Tracked Plus Jakarta Sans)
-      labelLarge: label(size: 13, weight: FontWeight.w600, tracking: 1.0),
-      labelMedium: label(size: 11, weight: FontWeight.w500, tracking: 1.2),
-      labelSmall: label(size: 10, weight: FontWeight.w500, tracking: 1.2),
+      labelLarge: label(size: 13, weight: FontWeight.w600, tracking: 0.8),
+      labelMedium: label(size: 11.5, weight: FontWeight.w500, tracking: 0.8),
+      labelSmall: label(size: 11, weight: FontWeight.w500, tracking: 0.8),
     );
   }
 }

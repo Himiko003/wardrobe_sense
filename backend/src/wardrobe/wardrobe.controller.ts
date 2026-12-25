@@ -4,7 +4,6 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -15,8 +14,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-
-import type { FastifyRequest } from 'fastify';
 
 import { AccessTokenGuard } from '../auth/security/access-token.guard.js';
 import type { AuthenticatedRequest } from '../auth/security/access-token.guard.js';
@@ -52,6 +49,11 @@ export class WardrobeController {
       request.auth.userId,
       query,
     );
+  }
+
+  @Get('analytics')
+  async getAnalytics(@Req() request: AuthenticatedRequest) {
+    return this.wardrobeService.getAnalytics(request.auth.userId);
   }
 
   @Get(':id')

@@ -18,7 +18,7 @@ class CategoryChipBar extends ConsumerWidget {
         if (categories.isEmpty) return const SizedBox.shrink();
 
         return SizedBox(
-          height: 40,
+          height: 44,
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             scrollDirection: Axis.horizontal,
@@ -41,7 +41,6 @@ class CategoryChipBar extends ConsumerWidget {
                   HapticFeedback.selectionClick();
                   if (isAll) {
                     ref.read(productFilterProvider.notifier).setCategory(null);
-                    ref.read(productFilterProvider.notifier).setSearch('');
                   } else {
                     ref
                         .read(productFilterProvider.notifier)

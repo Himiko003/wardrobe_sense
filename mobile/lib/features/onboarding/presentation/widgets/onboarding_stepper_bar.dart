@@ -43,10 +43,10 @@ class OnboardingStepperBar extends StatelessWidget {
                     height: isCurrent ? 4 : 3,
                     decoration: BoxDecoration(
                       color: isCurrent
-                          ? AppColors.primaryInkLight
+                          ? AppColors.deepLuxuryAccent
                           : isPassed
-                              ? AppColors.aiSlate
-                              : AppColors.subtleBorder.withValues(alpha: 0.6),
+                              ? AppColors.sageInk
+                              : AppColors.hairlineDivider,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -58,28 +58,39 @@ class OnboardingStepperBar extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'PHASE 0${currentStep + 1} / 0$totalSteps',
-                style: AppType.label(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: AppColors.secondaryMutedText,
-                  tracking: 1.8,
+              Expanded(
+                child: Text(
+                  'PHASE 0${currentStep + 1} / 0$totalSteps',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.label(
+                    size: 10,
+                    weight: FontWeight.w700,
+                    color: AppColors.secondaryMutedText,
+                    tracking: 1.4,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.aiSlate,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: Text(
-                  label.toUpperCase(),
-                  style: AppType.label(
-                    size: 9.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.acidVolt,
-                    tracking: 1.5,
+              const SizedBox(width: 8),
+              Flexible(
+                fit: FlexFit.loose,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.sageSurfaceTint,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                    border: Border.all(color: AppColors.hairlineDivider),
+                  ),
+                  child: Text(
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label(
+                      size: 9.5,
+                      weight: FontWeight.w700,
+                      color: AppColors.deepLuxuryAccent,
+                      tracking: 1.2,
+                    ),
                   ),
                 ),
               ),

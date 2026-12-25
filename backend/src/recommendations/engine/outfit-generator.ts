@@ -173,7 +173,7 @@ export function generateOutfits(
   }
 
   const ranked = combine(plans)
-    .filter((items) => items.length >= 2)
+    .filter((items) => hasValidCoreSlots(items))
     .map((items) => ({
       items,
       signature: outfitSignature(items),
@@ -223,4 +223,21 @@ export function generateOutfits(
     signature: candidate.signature,
     explanation: explainOutfit(candidate.items, context, candidate.breakdown),
   }));
+}
+
+function hasValidCoreSlots(items: ReadonlyArray<EngineItem>): boolean {
+  if (items.length < 2) {
+    return false;
+  }
+
+  const hasTop = items.some((i) => i.category === 'TOPS');
+  const hasBottom = items.some((i) => i.category === 'BOTTOMS');
+  const hasDress = items.some(
+    (i) =>
+      i.category === 'TOPS' &&
+      (i.subcategory?.toLowerCase().includes('dress') ?? false),
+  );
+
+  // Standard outfit requires TOPS + BOTTOMS; dress-based outfit can pair with FOOTWEAR/OUTERWEAR.
+  return (hasTop && hasBottom) || hasDress;
 }

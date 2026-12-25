@@ -34,24 +34,16 @@ class ColorSwatchCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: isSelected
-                ? Colors.white.withValues(alpha: 0.95)
-                : Colors.white.withValues(alpha: 0.65),
-            borderRadius: BorderRadius.circular(8),
+                ? AppColors.primaryCanvas
+                : AppColors.secondarySurface,
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             border: Border.all(
               color: isSelected
-                  ? AppColors.primaryInkLight
-                  : AppColors.subtleBorder.withValues(alpha: 0.4),
-              width: isSelected ? 1.5 : 0.8,
+                  ? AppColors.deepLuxuryAccent
+                  : AppColors.hairlineDivider,
+              width: isSelected ? 1.5 : 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: isSelected
-                    ? Colors.black.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.03),
-                blurRadius: isSelected ? 16 : 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+            boxShadow: const [],
           ),
           child: Row(
             children: [
@@ -64,17 +56,10 @@ class ColorSwatchCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
                     color: color.computeLuminance() > 0.75
-                        ? AppColors.subtleBorder
+                        ? AppColors.hairlineDivider
                         : Colors.transparent,
                     width: 1.0,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.25),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(width: 12),
@@ -91,7 +76,7 @@ class ColorSwatchCard extends StatelessWidget {
                       style: AppType.body(
                         13,
                         weight: FontWeight.w700,
-                        color: AppColors.primaryInkLight,
+                        color: AppColors.primaryTypographyInk,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -108,25 +93,18 @@ class ColorSwatchCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              // [SELECTED] Badge in JetBrains Mono
               if (isSelected)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2.5,
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    color: AppColors.deepLuxuryAccent,
+                    shape: BoxShape.circle,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.aiSlate,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: Text(
-                    '[SELECTED]',
-                    style: AppType.label(
-                      size: 8.5,
-                      weight: FontWeight.w700,
-                      tracking: 0.6,
-                      color: AppColors.acidVolt,
-                    ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 14,
+                    color: AppColors.primaryCanvas,
                   ),
                 ),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wardrobe_sense/design/design.dart';
 
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_enums.dart';
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_item_model.dart';
@@ -127,7 +128,7 @@ Future<void> _enterNotes(
 
 Future<void> _tapSave(WidgetTester tester) async {
   final finder = find.widgetWithText(
-    FilledButton,
+    AppButton,
     'Save changes',
   );
 

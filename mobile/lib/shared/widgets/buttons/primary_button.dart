@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/design.dart';
 
-/// Primary call-to-action. Thin wrapper over [AppButton] (bone pill).
+/// Primary call-to-action built over [AppButton].
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -10,7 +10,7 @@ class PrimaryButton extends StatelessWidget {
     this.onPressed,
     this.isLoading = false,
     this.icon,
-    this.showArrow = true,
+    this.showArrow = false,
     this.useMonoArrow = false,
   });
 

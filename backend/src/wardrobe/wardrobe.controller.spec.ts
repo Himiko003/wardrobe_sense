@@ -1,7 +1,5 @@
 import { jest } from '@jest/globals';
 
-import type { FastifyRequest } from 'fastify';
-
 import type { AuthenticatedRequest } from '../auth/security/access-token.guard.js';
 
 import { WardrobeController } from './wardrobe.controller.js';

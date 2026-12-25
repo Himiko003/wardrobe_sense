@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/create_wardrobe_item_request.dart';
 import '../models/wardrobe_image_model.dart';
@@ -64,9 +67,13 @@ abstract interface class RemoteWardrobeDataSource {
 
 final class DioRemoteWardrobeDataSource
     implements RemoteWardrobeDataSource {
-  DioRemoteWardrobeDataSource(this._dio);
+  DioRemoteWardrobeDataSource(
+    this._dio, {
+    Future<Uint8List> Function(String path)? readBytes,
+  }) : _readBytes = readBytes ?? ((path) => XFile(path).readAsBytes());
 
   final Dio _dio;
+  final Future<Uint8List> Function(String path) _readBytes;
 
   @override
   Future<WardrobeItemModel> createItem(
@@ -253,9 +260,18 @@ final class DioRemoteWardrobeDataSource
             ? DioMediaType('image', 'webp')
             : DioMediaType('image', 'jpeg');
 
-    final multipartFile = await MultipartFile.fromFile(
-      filePath,
-      filename: filename,
+    final bytes = await _readBytes(filePath);
+    final resolvedFilename = (filename != null && filename.trim().isNotEmpty)
+        ? filename.trim()
+        : (effectiveName.endsWith('.png')
+            ? 'wardrobe_image.png'
+            : effectiveName.endsWith('.webp')
+                ? 'wardrobe_image.webp'
+                : 'wardrobe_image.jpg');
+
+    final multipartFile = MultipartFile.fromBytes(
+      bytes,
+      filename: resolvedFilename,
       contentType: contentType,
     );
 

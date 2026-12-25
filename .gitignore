@@ -61,3 +61,4 @@ yarn-error.log*
 # Local developer scripts & utilities
 start_dev.bat
 tools/
+admin/dist/

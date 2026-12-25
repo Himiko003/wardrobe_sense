@@ -7,7 +7,10 @@ export class WishlistService {
 
   async getUserWishlist(userId: string) {
     const items = await this.prisma.wishlistItem.findMany({
-      where: { userId },
+      where: {
+        userId,
+        product: { status: 'PUBLISHED' },
+      },
       include: {
         product: {
           include: {
@@ -38,8 +41,8 @@ export class WishlistService {
   }
 
   async addToWishlist(userId: string, productId: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, status: 'PUBLISHED' },
     });
 
     if (!product) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_controller.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_providers.dart';
 import 'package:wardrobe_sense/features/cart/data/models/cart_model.dart';
 import 'package:wardrobe_sense/features/cart/data/repositories/cart_repository.dart';
 import 'package:wardrobe_sense/features/cart/presentation/providers/cart_providers.dart';
@@ -40,6 +42,16 @@ class _FakeCartRepo implements CartRepository {
   Future<Map<String, dynamic>> validateCart() async => {'isValid': true};
 }
 
+class _TestAuthController extends AuthController {
+  @override
+  AuthState build() => const AuthState.authenticated(
+        userId: 'user-test',
+        email: 'test@example.com',
+        role: 'CUSTOMER',
+        onboardingCompleted: true,
+      );
+}
+
 void main() {
   group('ProductDetailScreen Widget Tests', () {
     late FakeCatalogRepository fakeRepository;
@@ -55,6 +67,7 @@ void main() {
         overrides: [
           catalogRepositoryProvider.overrideWithValue(fakeRepository),
           cartRepositoryProvider.overrideWithValue(fakeCartRepo),
+          authControllerProvider.overrideWith(_TestAuthController.new),
         ],
         child: MaterialApp(
           home: ProductDetailScreen(idOrSlug: idOrSlug),

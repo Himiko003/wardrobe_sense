@@ -1,12 +1,12 @@
-import 'dart:math' as math;
-
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../design/design.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
+import '../providers/auth_providers.dart';
 
 /// Wardrobe Sense — Light Sage Green Luxury Editorial Forgot Password Screen.
 ///
@@ -16,20 +16,23 @@ import '../../../../shared/widgets/inputs/app_text_field.dart';
 /// - Clean, quiet input form on warm ivory canvas (#FBF9F5).
 /// - Keyboard-safe single-child scroll view.
 /// - Responsive horizontal split on desktop/tablet (width >= 900px).
-class ForgotPasswordScreen extends StatefulWidget {
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   static const String editorialHeroImageUrl =
       'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85';
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _emailController;
   bool _submitted = false;
+  bool _isSubmitting = false;
+  String? _serverMessage;
 
   @override
   void initState() {
@@ -43,13 +46,48 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) {
       return;
     }
+
     setState(() {
-      _submitted = true;
+      _isSubmitting = true;
     });
+
+    try {
+      final message = await ref
+          .read(authRepositoryProvider)
+          .forgotPassword(_emailController.text.trim());
+
+      if (!mounted) return;
+      setState(() {
+        _serverMessage = message;
+        _submitted = true;
+      });
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final data = e.response?.data;
+      final msg = data is Map<String, dynamic> && data['message'] is String
+          ? data['message'] as String
+          : 'Unable to send reset instructions right now. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to send reset instructions right now.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -96,34 +134,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           }
 
           // Mobile Viewport: Magazine Editorial Spread
-          final heroHeight = math.max(
-            300.0,
-            constraints.maxHeight * 0.44,
-          );
+          final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
-          return Stack(
-            children: [
-              const Positioned.fill(child: GrainOverlay()),
-              SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: heroHeight,
-                      child: _buildEditorialHero(isWide: false),
-                    ),
-                    Container(
-                      color: AppColors.primaryCanvas,
-                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
-                      child: _submitted
-                          ? _buildSuccess(isWide: false)
-                          : _buildForm(isWide: false),
-                    ),
-                  ],
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.only(bottom: keyboardInset),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildEditorialHero(isWide: false),
+                Container(
+                  color: AppColors.primaryCanvas,
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
+                  child: _submitted
+                      ? _buildSuccess(isWide: false)
+                      : _buildForm(isWide: false),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -135,7 +163,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Container(
       color: AppColors.sageSurfaceTint, // #E6ECE8 Soft Sage block
       child: Stack(
-        fit: StackFit.expand,
+        fit: isWide ? StackFit.expand : StackFit.loose,
         children: [
           // Background subtle botanical border
           Positioned(
@@ -191,18 +219,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                       Text(
-                        'ATELIER SECURITY',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 9.5,
-                          letterSpacing: 2.0,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.secondaryMutedText,
-                        ),
+                        'WARDROBE SENSE',
+                        style: AppType.label(size: 10.5, color: AppColors.sageInk, weight: FontWeight.w600, tracking: 1.8),
                       ),
                     ],
                   ),
 
-                  const Spacer(),
+                  if (isWide) const Spacer() else const SizedBox(height: 16),
 
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -214,61 +237,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryCanvas,
-                                borderRadius: BorderRadius.circular(2),
-                                border: Border.all(
-                                  color: AppColors.hairlineDivider,
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                'CREDENTIAL DISPATCH',
-                                style: GoogleFonts.dmMono(
-                                  fontSize: 8.5,
-                                  letterSpacing: 1.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.deepLuxuryAccent,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
                             Text.rich(
                               TextSpan(
                                 children: [
                                   const TextSpan(text: 'Recover\nyour '),
                                   TextSpan(
                                     text: 'access',
-                                    style: GoogleFonts.cormorantGaramond(
-                                      fontStyle: FontStyle.italic,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.deepLuxuryAccent,
-                                    ),
+                                    style: AppType.heading(18, weight: FontWeight.w600, color: AppColors.deepLuxuryAccent, italic: true).copyWith(fontSize: null),
                                   ),
                                   const TextSpan(text: '.'),
                                 ],
                               ),
-                              style: GoogleFonts.cormorantGaramond(
-                                fontSize: isWide ? 42 : 30,
-                                fontWeight: FontWeight.w600,
-                                height: 1.08,
-                                letterSpacing: -0.5,
-                                color: AppColors.primaryTypographyInk,
-                              ),
+                              style: AppType.heading(isWide ? 42 : 30, weight: FontWeight.w600, color: AppColors.primaryTypographyInk, letterSpacing: -0.5, height: 1.08),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               'Restore entry to your curated wardrobe collection.',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: isWide ? 13 : 11.5,
-                                color: AppColors.secondaryMutedText,
-                                height: 1.4,
-                              ),
+                              style: AppType.body(isWide ? 13 : 11.5, color: AppColors.secondaryMutedText, height: 1.4),
                             ),
                           ],
                         ),
@@ -282,8 +267,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: Container(
-                            height: isWide ? 320 : 190,
-                            width: isWide ? 200 : 130,
+                            height: isWide ? 320 : 175,
+                            width: isWide ? 200 : 115,
                             decoration: BoxDecoration(
                               color: AppColors.secondarySurface,
                               borderRadius: const BorderRadius.only(
@@ -296,13 +281,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 color: AppColors.hairlineDivider,
                                 width: 1.0,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.deepLuxuryAccent.withValues(alpha: 0.08),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: Image.network(
@@ -354,22 +332,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           children: [
             Text(
               'Reset Password',
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: isWide ? 34 : 28,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-                height: 1.08,
-                color: AppColors.primaryTypographyInk,
-              ),
+              style: AppType.heading(isWide ? 34 : 28, weight: FontWeight.w600, color: AppColors.primaryTypographyInk, letterSpacing: -0.4, height: 1.08),
             ),
             const SizedBox(height: 6),
             Text(
               'Enter your registered email address. If an account exists, you will receive password reset instructions.',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                color: AppColors.secondaryMutedText,
-                height: 1.45,
-              ),
+              style: AppType.body(13, color: AppColors.secondaryMutedText, height: 1.45),
             ),
             const SizedBox(height: 24),
             AppTextField(
@@ -378,6 +346,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) => _submit(),
               prefixIcon: Icons.email_outlined,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -393,25 +362,40 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             const SizedBox(height: 24),
             PrimaryButton(
               label: 'Send Instructions',
-              onPressed: _submit,
+              isLoading: _isSubmitting,
+              onPressed: _isSubmitting ? null : _submit,
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton(
+                onPressed: () => context.push('/auth/reset-password'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
+                child: Text(
+                  'Already have a reset token?',
+                  style: AppType.body(13, weight: FontWeight.w500, color: AppColors.sageInk),
+                ),
+              ),
             ),
             const SizedBox(height: 20),
             Center(
-              child: GestureDetector(
-                onTap: () {
+              child: TextButton(
+                onPressed: () {
                   if (context.canPop()) {
                     context.pop();
                   } else {
                     context.go('/auth/login');
                   }
                 },
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
                 child: Text(
                   'Back to sign in',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.deepLuxuryAccent,
-                  ),
+                  style: AppType.body(13.5, weight: FontWeight.w600, color: AppColors.deepLuxuryAccent),
                 ),
               ),
             ),
@@ -453,26 +437,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 20),
           Text(
             'Check your inbox',
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: isWide ? 32 : 28,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryTypographyInk,
-            ),
+            style: AppType.heading(isWide ? 32 : 28, weight: FontWeight.w600, color: AppColors.primaryTypographyInk),
           ),
           const SizedBox(height: 8),
           Text(
-            'We have dispatched instructions to ${_emailController.text.trim()} if an active account is linked to it.',
+            _serverMessage ??
+                'We have dispatched instructions to ${_emailController.text.trim()} if an active account is linked to it.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: AppColors.secondaryMutedText,
-              height: 1.5,
-            ),
+            style: AppType.body(13, color: AppColors.secondaryMutedText, height: 1.5),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           PrimaryButton(
-            label: 'Back to Sign In',
+            label: 'Enter Reset Token',
+            onPressed: () => context.push('/auth/reset-password'),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
             onPressed: () => context.go('/auth/login'),
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            child: Text(
+              'Back to Sign In',
+              style: AppType.body(13.5, weight: FontWeight.w600, color: AppColors.deepLuxuryAccent),
+            ),
           ),
         ],
       ),

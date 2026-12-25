@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/network/image_url_resolver.dart';
@@ -15,11 +14,57 @@ import '../../data/models/cart_item_model.dart';
 import '../../data/models/cart_model.dart';
 import '../providers/cart_providers.dart';
 
-class CartScreen extends ConsumerWidget {
+class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends ConsumerState<CartScreen> {
+  final Set<String> _pendingItemIds = <String>{};
+  bool _isClearing = false;
+
+  Future<void> _runCartAction(
+    String? itemId,
+    Future<void> Function() action,
+  ) async {
+    if (_isClearing) return;
+    if (itemId != null && _pendingItemIds.contains(itemId)) return;
+
+    setState(() {
+      if (itemId != null) {
+        _pendingItemIds.add(itemId);
+      } else {
+        _isClearing = true;
+      }
+    });
+
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to update bag: $e'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (itemId != null) {
+            _pendingItemIds.remove(itemId);
+          } else {
+            _isClearing = false;
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final cartAsync = ref.watch(cartNotifierProvider);
 
@@ -34,39 +79,19 @@ class CartScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.primaryCanvas,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.hairlineDivider, width: 0.8),
-            ),
-            child: IconButton(
-              icon: const Icon(
-                Icons.arrow_back,
-                color: AppColors.deepLuxuryAccent,
-                size: 19,
-              ),
-              tooltip: 'Back',
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/shop');
-                }
-              },
-            ),
-          ),
+        leadingWidth: 64,
+        leading: EditorialBackButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/shop');
+            }
+          },
         ),
         title: Text(
           l10n?.shoppingBag.toUpperCase() ?? 'SHOPPING BAG',
-          style: GoogleFonts.dmMono(
-            fontSize: 11,
-            color: AppColors.primaryTypographyInk,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2.0,
-          ),
+          style: AppType.label(size: 11, color: AppColors.primaryTypographyInk, weight: FontWeight.w700, tracking: 2.0),
         ),
         centerTitle: true,
         actions: [
@@ -93,39 +118,25 @@ class CartScreen extends ConsumerWidget {
                           ),
                           title: Text(
                             'Clear Bag',
-                            style: GoogleFonts.cormorantGaramond(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryTypographyInk,
-                            ),
+                            style: AppType.heading(22, weight: FontWeight.w700, color: AppColors.primaryTypographyInk),
                           ),
                           content: Text(
                             'Are you sure you want to remove all items from your bag?',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13.5,
-                              color: AppColors.secondaryMutedText,
-                            ),
+                            style: AppType.body(13.5, color: AppColors.secondaryMutedText),
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.of(ctx).pop(false),
                               child: Text(
                                 'Cancel',
-                                style: GoogleFonts.dmMono(
-                                  fontSize: 12,
-                                  color: AppColors.secondaryMutedText,
-                                ),
+                                style: AppType.label(size: 12, color: AppColors.secondaryMutedText),
                               ),
                             ),
                             TextButton(
                               onPressed: () => Navigator.of(ctx).pop(true),
                               child: Text(
                                 'Clear',
-                                style: GoogleFonts.dmMono(
-                                  fontSize: 12,
-                                  color: AppColors.deepLuxuryAccent,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: AppType.label(size: 12, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700),
                               ),
                             ),
                           ],
@@ -133,7 +144,10 @@ class CartScreen extends ConsumerWidget {
                       );
 
                       if (confirm == true) {
-                        ref.read(cartNotifierProvider.notifier).clearCart();
+                        _runCartAction(
+                          null,
+                          () => ref.read(cartNotifierProvider.notifier).clearCart(),
+                        );
                       }
                     },
                   )
@@ -157,10 +171,7 @@ class CartScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               Text(
                 'Unable to load shopping bag',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  color: AppColors.secondaryMutedText,
-                ),
+                style: AppType.body(14, color: AppColors.secondaryMutedText),
               ),
               const SizedBox(height: 16),
               TextButton(
@@ -168,11 +179,7 @@ class CartScreen extends ConsumerWidget {
                     ref.read(cartNotifierProvider.notifier).refreshCart(),
                 child: Text(
                   'Retry',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.deepLuxuryAccent,
-                  ),
+                  style: AppType.label(size: 12, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700),
                 ),
               ),
             ],
@@ -195,60 +202,175 @@ class CartScreen extends ConsumerWidget {
             );
           }
 
-          return Column(
-            children: [
-              // Items List on Warm Ivory Paper
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth >= 900;
+
+              Widget buildItemList({EdgeInsetsGeometry? padding}) {
+                return ListView.separated(
+                  padding: padding ?? const EdgeInsets.fromLTRB(20, 12, 20, 120),
                   itemCount: cart.items.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final item = cart.items[index];
+                    final isBusy =
+                        _isClearing || _pendingItemIds.contains(item.id);
                     return _CartItemTile(
                       item: item,
+                      isBusy: isBusy,
                       currencyFormat: currencyFormat,
                       onIncrement: () {
                         HapticFeedback.lightImpact();
-                        ref
-                            .read(cartNotifierProvider.notifier)
-                            .updateQuantity(
-                              cartItemId: item.id,
-                              quantity: item.quantity + 1,
-                            );
-                      },
-                      onDecrement: () {
-                        HapticFeedback.lightImpact();
-                        if (item.quantity > 1) {
-                          ref
+                        _runCartAction(
+                          item.id,
+                          () => ref
                               .read(cartNotifierProvider.notifier)
                               .updateQuantity(
                                 cartItemId: item.id,
-                                quantity: item.quantity - 1,
-                              );
-                        } else {
-                          ref
-                              .read(cartNotifierProvider.notifier)
-                              .removeItem(item.id);
-                        }
+                                quantity: item.quantity + 1,
+                              ),
+                        );
+                      },
+                      onDecrement: () {
+                        HapticFeedback.lightImpact();
+                        _runCartAction(
+                          item.id,
+                          () => item.quantity > 1
+                              ? ref
+                                  .read(cartNotifierProvider.notifier)
+                                  .updateQuantity(
+                                    cartItemId: item.id,
+                                    quantity: item.quantity - 1,
+                                  )
+                              : ref
+                                  .read(cartNotifierProvider.notifier)
+                                  .removeItem(item.id),
+                        );
                       },
                       onDelete: () {
                         HapticFeedback.mediumImpact();
-                        ref
-                            .read(cartNotifierProvider.notifier)
-                            .removeItem(item.id);
+                        _runCartAction(
+                          item.id,
+                          () => ref
+                              .read(cartNotifierProvider.notifier)
+                              .removeItem(item.id),
+                        );
                       },
                     );
                   },
-                ),
-              ),
+                );
+              }
 
-              // Bottom Checkout Invoice Bar
-              _buildBottomBar(context, cart, currencyFormat, l10n),
-            ],
+              if (isDesktop) {
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(28, 16, 28, 28),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 7,
+                            child: buildItemList(
+                              padding: const EdgeInsets.only(bottom: 40),
+                            ),
+                          ),
+                          const SizedBox(width: 28),
+                          SizedBox(
+                            width: 360,
+                            child: _buildDesktopSummaryCard(
+                              context,
+                              cart,
+                              currencyFormat,
+                              l10n,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  Expanded(child: buildItemList()),
+                  _buildBottomBar(context, cart, currencyFormat, l10n),
+                ],
+              );
+            },
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildDesktopSummaryCard(
+    BuildContext context,
+    CartModel cart,
+    NumberFormat currencyFormat,
+    AppLocalizations? l10n,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.secondarySurface,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        border: Border.all(color: AppColors.hairlineDivider),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'ORDER SUMMARY',
+                style: AppType.label(size: 10.5, color: AppColors.sageInk, weight: FontWeight.w700, tracking: 1.4),
+              ),
+              Text(
+                '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'}',
+                style: AppType.body(12, color: AppColors.secondaryMutedText),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppColors.hairlineDivider),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                l10n?.subtotal ?? 'Subtotal',
+                style: AppType.body(14, weight: FontWeight.w600, color: AppColors.primaryTypographyInk),
+              ),
+              Text(
+                currencyFormat.format(cart.subtotalDouble),
+                style: AppType.label(size: 18, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Shipping calculated during checkout.',
+            style: AppType.body(12, color: AppColors.secondaryMutedText),
+          ),
+          const SizedBox(height: 20),
+          AppButton(
+            label: l10n?.proceedToCheckout.toUpperCase() ?? 'PROCEED TO CHECKOUT',
+            height: 50,
+            onPressed: cart.items.any(
+              (i) => !i.isAvailable || i.quantity > i.availableStock,
+            )
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    context.push('/checkout');
+                  },
+          ),
+        ],
       ),
     );
   }
@@ -278,94 +400,48 @@ class CartScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'INVOICE PREVIEW // ISSUE 01',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                    color: AppColors.secondaryMutedText,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n?.subtotal.toUpperCase() ?? 'SUBTOTAL',
+                        style: AppType.label(size: 10, color: AppColors.secondaryMutedText, weight: FontWeight.w700, tracking: 1.4),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'}',
+                        style: AppType.body(12.5, color: AppColors.secondaryMutedText),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  '${cart.totalItems} PIECES',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                    color: AppColors.secondaryMutedText,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            const Divider(height: 1, color: AppColors.hairlineDivider),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n?.subtotal.toUpperCase() ?? 'SUBTOTAL',
-                      style: GoogleFonts.dmMono(
-                        fontSize: 9.5,
-                        color: AppColors.secondaryMutedText,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
-                      ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      currencyFormat.format(cart.subtotalDouble),
+                      style: AppType.label(size: 19, color: AppColors.deepLuxuryAccent, weight: FontWeight.w800, tracking: 0.5),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${cart.totalItems} pieces',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        color: AppColors.secondaryMutedText,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  currencyFormat.format(cart.subtotalDouble),
-                  style: GoogleFonts.dmMono(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.deepLuxuryAccent,
-                    letterSpacing: 0.5,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
+            AppButton(
+              label: l10n?.proceedToCheckout.toUpperCase() ??
+                  'PROCEED TO CHECKOUT',
               height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.deepLuxuryAccent,
-                  foregroundColor: AppColors.primaryCanvas,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                ),
-                onPressed: () {
-                  HapticFeedback.mediumImpact();
-                  context.push('/checkout');
-                },
-                child: Text(
-                  l10n?.proceedToCheckout.toUpperCase() ??
-                      'PROCEED TO CHECKOUT',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                    color: AppColors.primaryCanvas,
-                  ),
-                ),
-              ),
+              onPressed: cart.items.any(
+                (i) => !i.isAvailable || i.quantity > i.availableStock,
+              )
+                  ? null
+                  : () {
+                      HapticFeedback.mediumImpact();
+                      context.push('/checkout');
+                    },
             ),
           ],
         ),
@@ -377,6 +453,7 @@ class CartScreen extends ConsumerWidget {
 class _CartItemTile extends StatelessWidget {
   const _CartItemTile({
     required this.item,
+    required this.isBusy,
     required this.currencyFormat,
     required this.onIncrement,
     required this.onDecrement,
@@ -384,6 +461,7 @@ class _CartItemTile extends StatelessWidget {
   });
 
   final CartItemModel item;
+  final bool isBusy;
   final NumberFormat currencyFormat;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
@@ -456,26 +534,20 @@ class _CartItemTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         item.brandName.toUpperCase(),
-                        style: GoogleFonts.dmMono(
-                          fontSize: 9.0,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                          color: AppColors.secondaryMutedText,
-                        ),
+                        style: AppType.label(size: 9.0, color: AppColors.secondaryMutedText, weight: FontWeight.w700, tracking: 1.4),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    InkWell(
-                      onTap: onDelete,
-                      borderRadius: BorderRadius.circular(20),
-                      child: const Padding(
-                        padding: EdgeInsets.all(4.0),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 16,
-                          color: AppColors.secondaryMutedText,
-                        ),
+                    IconButton(
+                      onPressed: isBusy ? null : onDelete,
+                      tooltip: 'Remove ${item.productName}',
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      padding: const EdgeInsets.all(10),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: AppColors.secondaryMutedText,
                       ),
                     ),
                   ],
@@ -483,11 +555,7 @@ class _CartItemTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   item.productName,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryTypographyInk,
-                  ),
+                  style: AppType.body(14, weight: FontWeight.w600, color: AppColors.primaryTypographyInk),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -507,26 +575,33 @@ class _CartItemTile extends StatelessWidget {
                   ),
                   child: Text(
                     'Size: ${item.size}${item.color != null ? ' • ${item.color}' : ''}',
-                    style: GoogleFonts.dmMono(
-                      fontSize: 9.0,
-                      color: AppColors.deepLuxuryAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label(size: 9.0, color: AppColors.deepLuxuryAccent, weight: FontWeight.w600),
                   ),
                 ),
+                if (!item.isAvailable || item.quantity > item.availableStock)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      !item.isAvailable
+                          ? 'Currently unavailable — remove to checkout'
+                          : 'Only ${item.availableStock} left in stock',
+                      style: AppType.body(11.5, weight: FontWeight.w600, color: AppColors.danger),
+                    ),
+                  ),
                 const SizedBox(height: 12),
 
                 // Price & Stepper
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       currencyFormat.format(item.lineTotalDouble),
-                      style: GoogleFonts.dmMono(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.deepLuxuryAccent,
-                      ),
+                      style: AppType.label(size: 13.5, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700),
                     ),
 
                     // Stepper
@@ -540,28 +615,33 @@ class _CartItemTile extends StatelessWidget {
                         ),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildStepperButton(
                             icon: item.quantity == 1
                                 ? Icons.delete_outline_rounded
                                 : Icons.remove_rounded,
-                            onTap: onDecrement,
+                            tooltip: item.quantity == 1
+                                ? 'Remove item'
+                                : 'Decrease quantity',
+                            onTap: isBusy ? null : onDecrement,
                           ),
                           Padding(
                             padding:
-                                const EdgeInsets.symmetric(horizontal: 9),
+                                const EdgeInsets.symmetric(horizontal: 8),
                             child: Text(
                               '${item.quantity}',
-                              style: GoogleFonts.dmMono(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryTypographyInk,
-                              ),
+                              style: AppType.label(size: 12, color: AppColors.primaryTypographyInk, weight: FontWeight.w700),
                             ),
                           ),
                           _buildStepperButton(
                             icon: Icons.add_rounded,
-                            onTap: onIncrement,
+                            tooltip: 'Increase quantity',
+                            onTap: (isBusy ||
+                                    !item.isAvailable ||
+                                    item.quantity >= item.availableStock)
+                                ? null
+                                : onIncrement,
                           ),
                         ],
                       ),
@@ -578,17 +658,26 @@ class _CartItemTile extends StatelessWidget {
 
   Widget _buildStepperButton({
     required IconData icon,
-    required VoidCallback onTap,
+    required String tooltip,
+    required VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
-      child: Padding(
-        padding: const EdgeInsets.all(5.0),
-        child: Icon(
-          icon,
-          size: 14,
-          color: AppColors.deepLuxuryAccent,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Icon(
+              icon,
+              size: 16,
+              color: onTap == null
+                  ? AppColors.secondaryMutedText.withValues(alpha: 0.45)
+                  : AppColors.deepLuxuryAccent,
+            ),
+          ),
         ),
       ),
     );

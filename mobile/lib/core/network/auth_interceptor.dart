@@ -36,6 +36,9 @@ final class AuthInterceptor extends QueuedInterceptor {
     '/auth/register',
     '/auth/login',
     '/auth/refresh',
+    '/auth/forgot-password',
+    '/auth/reset-password',
+    '/auth/verify-email',
   ];
 
   @override
@@ -70,7 +73,10 @@ final class AuthInterceptor extends QueuedInterceptor {
 
     if (requestPath.endsWith('/auth/refresh') ||
         requestPath.endsWith('/auth/login') ||
-        requestPath.endsWith('/auth/register')) {
+        requestPath.endsWith('/auth/register') ||
+        requestPath.endsWith('/auth/forgot-password') ||
+        requestPath.endsWith('/auth/reset-password') ||
+        requestPath.endsWith('/auth/verify-email')) {
       return handler.next(err);
     }
 
@@ -78,6 +84,7 @@ final class AuthInterceptor extends QueuedInterceptor {
     final refreshToken = await _tokenStorage.getRefreshToken();
 
     if (refreshToken == null) {
+      await _tokenStorage.clearSession();
       _onSessionExpired();
       return handler.next(err);
     }

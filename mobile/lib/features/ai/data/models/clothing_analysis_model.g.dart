@@ -9,6 +9,7 @@ part of 'clothing_analysis_model.dart';
 _ClothingAnalysisModel _$ClothingAnalysisModelFromJson(
   Map<String, dynamic> json,
 ) => _ClothingAnalysisModel(
+  analysisSource: json['analysisSource'] as String? ?? 'FALLBACK',
   category: json['category'] as String,
   subcategory: json['subcategory'] as String,
   name: json['name'] as String,
@@ -24,13 +25,14 @@ _ClothingAnalysisModel _$ClothingAnalysisModelFromJson(
   occasions:
       (json['occasions'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
-  confidence: (json['confidence'] as num?)?.toDouble() ?? 0.9,
+  confidence: (json['confidence'] as num?)?.toDouble() ?? 0.0,
   notes: json['notes'] as String,
 );
 
 Map<String, dynamic> _$ClothingAnalysisModelToJson(
   _ClothingAnalysisModel instance,
 ) => <String, dynamic>{
+  'analysisSource': instance.analysisSource,
   'category': instance.category,
   'subcategory': instance.subcategory,
   'name': instance.name,

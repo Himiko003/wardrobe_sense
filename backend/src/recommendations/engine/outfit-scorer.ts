@@ -154,10 +154,17 @@ function preferenceScore(
     .map((color) => normalizeColor(color))
     .filter((color) => color !== null);
 
+  const preferredOccasions = preferences.preferredOccasions ?? [];
   const hasStylePrefs = preferences.preferredStyles.length > 0;
   const hasColorPrefs = preferredColors.length > 0;
+  const hasOccasionPrefs = preferredOccasions.length > 0;
 
-  if (!hasStylePrefs && !hasColorPrefs && !items.some((i) => i.isFavorite)) {
+  if (
+    !hasStylePrefs &&
+    !hasColorPrefs &&
+    !hasOccasionPrefs &&
+    !items.some((i) => i.isFavorite)
+  ) {
     return 0.6;
   }
 
@@ -177,7 +184,22 @@ function preferenceScore(
 
     const favoritePart = item.isFavorite ? 1 : 0.4;
 
-    return 0.45 * stylePart + 0.4 * colorPart + 0.15 * favoritePart;
+    if (!hasOccasionPrefs) {
+      return 0.45 * stylePart + 0.4 * colorPart + 0.15 * favoritePart;
+    }
+
+    const occasionPart = item.occasions.some((occ) =>
+      preferredOccasions.includes(occ),
+    )
+      ? 1
+      : 0.45;
+
+    return (
+      0.38 * stylePart +
+      0.35 * colorPart +
+      0.12 * occasionPart +
+      0.15 * favoritePart
+    );
   });
 
   return clamp01(mean(perItem, 0.6));

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wardrobe_sense/design/design.dart';
 
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_enums.dart';
 import 'package:wardrobe_sense/features/wardrobe/data/models/wardrobe_item_model.dart';
@@ -144,7 +145,7 @@ void main() {
       expect(find.text('Archive item?'), findsOneWidget);
 
       await tester.tap(
-        find.widgetWithText(FilledButton, 'Archive'),
+        find.widgetWithText(AppButton, 'Archive'),
       );
       await tester.pumpAndSettle();
 

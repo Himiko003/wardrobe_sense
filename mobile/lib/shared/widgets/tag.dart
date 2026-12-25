@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../design/tokens/app_colors.dart';
+import '../../design/tokens/app_typography.dart';
 
 enum TagVariant {
   /// Soft Mist Sage fill (#E6ECE8) with Deep Olive text (#233329)
@@ -83,10 +83,10 @@ class Tag extends StatelessWidget {
           ],
           Text(
             label.toUpperCase(),
-            style: GoogleFonts.dmMono(
-              fontSize: 10,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w600,
+            style: AppType.label(
+              size: 10,
+              tracking: 1.2,
+              weight: FontWeight.w600,
               color: fg,
             ),
           ),

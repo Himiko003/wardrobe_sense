@@ -25,7 +25,7 @@ export class StorageService {
       'STORAGE_BASE_URL',
       `http://localhost:${port}`,
     );
-    this.ensureUploadDir();
+    void this.ensureUploadDir();
   }
 
   private async ensureUploadDir(): Promise<void> {
@@ -65,7 +65,8 @@ export class StorageService {
       const fullPath = path.join(this.uploadDir, objectKey);
       await fs.unlink(fullPath);
     } catch (error) {
-      this.logger.warn(`Could not delete file at ${objectKey}: ${error}`);
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Could not delete file at ${objectKey}: ${message}`);
     }
   }
 

@@ -61,12 +61,12 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.variant = AppButtonVariant.filled,
     this.icon,
-    this.showArrow = true,
+    this.showArrow = false,
     this.useMonoArrow = false,
     this.isLoading = false,
     this.expand = true,
-    this.height = 52,
-    this.radius = 4,
+    this.height = 50,
+    this.radius = AppRadius.xs,
   });
 
   final String label;
@@ -85,6 +85,7 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
+    final effectiveHeight = height < 44 ? 44.0 : height;
 
     final (Color bg, Color fg, Color border, Color badge) = switch (variant) {
       AppButtonVariant.filled => (
@@ -95,14 +96,14 @@ class AppButton extends StatelessWidget {
       ),
       AppButtonVariant.accent => (
         AppColors.primaryBrandAccent,
-        AppColors.primaryCanvas,
-        AppColors.primaryBrandAccent,
-        AppColors.primaryCanvas,
+        AppColors.primaryTypographyInk, // 6.32:1 WCAG AA pass on #8FA395
+        AppColors.sageInk,
+        AppColors.primaryTypographyInk,
       ),
       AppButtonVariant.outline => (
         Colors.transparent,
         AppColors.deepLuxuryAccent,
-        AppColors.hairlineDivider,
+        AppColors.controlBorder,
         AppColors.deepLuxuryAccent,
       ),
       AppButtonVariant.ghost => (
@@ -122,7 +123,7 @@ class AppButton extends StatelessWidget {
 
     final content = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: showArrow
+      mainAxisAlignment: (showArrow || useMonoArrow)
           ? MainAxisAlignment.spaceBetween
           : MainAxisAlignment.center,
       children: [
@@ -150,7 +151,17 @@ class AppButton extends StatelessWidget {
             ],
           ),
         ),
-        if (useMonoArrow) ...[
+        if (!showArrow && !useMonoArrow && isLoading) ...[
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: fg,
+            ),
+          ),
+        ] else if (useMonoArrow) ...[
           const SizedBox(width: 12),
           if (isLoading)
             SizedBox(
@@ -170,13 +181,13 @@ class AppButton extends StatelessWidget {
                 color: fg,
               ),
             ),
-        ] else if (showArrow || isLoading) ...[
+        ] else if (showArrow) ...[
           const SizedBox(width: 12),
           AnimatedContainer(
             duration: AppMotion.base,
             curve: AppMotion.expoOut,
-            width: 32,
-            height: 32,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: badge,
@@ -191,31 +202,31 @@ class AppButton extends StatelessWidget {
                         color: badgeFg,
                       ),
                     )
-                  : Icon(Icons.arrow_outward_rounded, size: 16, color: badgeFg),
+                  : Icon(Icons.arrow_outward_rounded, size: 15, color: badgeFg),
             ),
           ),
         ],
       ],
     );
 
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      onTap: enabled ? onPressed : null,
+    return MouseRegion(
+      cursor: enabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.forbidden,
       child: Pressable(
         onTap: enabled ? onPressed : null,
+        semanticLabel: label,
+        focusRadius: radius,
         child: AnimatedOpacity(
           duration: AppMotion.fast,
-          opacity: onPressed == null && !isLoading ? 0.38 : 1,
+          opacity: onPressed == null && !isLoading ? 0.45 : 1,
           child: Container(
-            height: height,
+            height: effectiveHeight,
             width: expand ? double.infinity : null,
             padding: EdgeInsets.fromLTRB(
               20,
               0,
-              useMonoArrow ? 20 : (showArrow || isLoading ? 10 : 20),
+              useMonoArrow ? 20 : (showArrow ? 10 : 20),
               0,
             ),
             decoration: BoxDecoration(
@@ -231,13 +242,64 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// Tiny uppercase mono caption.
+/// Standardized 48x48 accessible editorial back button for sub-route AppBars.
+class EditorialBackButton extends StatelessWidget {
+  const EditorialBackButton({
+    super.key,
+    required this.onPressed,
+    this.tooltip = 'Back',
+    this.onDark = false,
+  });
+
+  final VoidCallback onPressed;
+  final String tooltip;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = onDark
+        ? AppColors.primaryCanvas.withValues(alpha: 0.92)
+        : AppColors.primaryCanvas;
+    final fg = AppColors.deepLuxuryAccent;
+
+    return Tooltip(
+      message: tooltip,
+      child: Pressable(
+        onTap: onPressed,
+        semanticLabel: tooltip,
+        focusRadius: AppRadius.pill,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: bg,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.controlBorder, width: 1.0),
+              ),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: fg,
+                size: 19,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Readable uppercase mono caption (minimum 11px for legibility).
 class MonoLabel extends StatelessWidget {
   const MonoLabel(
     this.text, {
     super.key,
     this.color,
-    this.size = 10.5,
+    this.size = 11.5,
     this.maxLines = 1,
     this.textAlign,
   });
@@ -322,23 +384,26 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
+    return Pressable(
       onTap: onTap,
-      child: Pressable(
-        onTap: onTap,
-        scale: 0.95,
+      semanticLabel: label,
+      focusRadius: AppRadius.xs,
+      scale: 0.96,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
         child: AnimatedContainer(
-          duration: AppMotion.base,
+          duration: AppMotion.fast,
           curve: AppMotion.expoOut,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.deepLuxuryAccent : AppColors.secondarySurface,
-            borderRadius: BorderRadius.circular(4),
+            color: selected
+                ? AppColors.deepLuxuryAccent
+                : AppColors.secondarySurface,
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             border: Border.all(
-              color: selected ? AppColors.deepLuxuryAccent : AppColors.hairlineDivider,
+              color: selected
+                  ? AppColors.deepLuxuryAccent
+                  : AppColors.controlBorder,
             ),
           ),
           child: Row(
@@ -347,16 +412,20 @@ class AppChip extends StatelessWidget {
               if (icon != null) ...[
                 Icon(
                   icon,
-                  size: 14,
-                  color: selected ? AppColors.primaryCanvas : AppColors.secondaryMutedText,
+                  size: 16,
+                  color: selected
+                      ? AppColors.primaryCanvas
+                      : AppColors.secondaryMutedText,
                 ),
                 const SizedBox(width: 6),
               ],
               Text(
                 label,
                 style: AppType.label(
-                  size: 10.5,
-                  color: selected ? AppColors.primaryCanvas : AppColors.primaryTypographyInk,
+                  size: 11.5,
+                  color: selected
+                      ? AppColors.primaryCanvas
+                      : AppColors.primaryTypographyInk,
                   weight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),

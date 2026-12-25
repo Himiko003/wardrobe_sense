@@ -21,42 +21,53 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Reveal(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Padding(
+          padding: const EdgeInsets.all(28),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 88,
-                height: 88,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
+                  color: AppColors.secondarySurface,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.hairlineStrong),
                 ),
-                child: Icon(icon, size: 34, color: AppColors.boneDim),
+                child: Icon(
+                  icon,
+                  size: 32,
+                  color: AppColors.secondaryMutedText,
+                ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 22),
               Text(
                 title,
-                style: AppType.display(34),
+                style: AppType.display(30, color: AppColors.primaryTypographyInk),
                 textAlign: TextAlign.center,
               ),
               if (message != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Text(
                   message!,
-                  style: AppType.body(14, color: AppColors.muted),
+                  style: AppType.body(
+                    14,
+                    color: AppColors.secondaryMutedText,
+                    height: 1.5,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 AppButton(
                   label: actionLabel!,
                   onPressed: onAction,
                   expand: false,
+                  showArrow: false,
                 ),
               ],
             ],

@@ -209,7 +209,7 @@ class _Word {
   final bool italic;
 }
 
-/// Tactile press feedback: scales down, then springs back, with a light tick.
+/// Tactile press feedback with full keyboard focus & mouse cursor affordances.
 class Pressable extends StatefulWidget {
   const Pressable({
     required this.child,
@@ -219,6 +219,7 @@ class Pressable extends StatefulWidget {
     this.scale = 0.96,
     this.haptic = true,
     this.semanticLabel,
+    this.focusRadius = 6,
   });
 
   final Widget child;
@@ -227,6 +228,7 @@ class Pressable extends StatefulWidget {
   final double scale;
   final bool haptic;
   final String? semanticLabel;
+  final double focusRadius;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -234,9 +236,15 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  bool _focused = false;
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
+  }
+
+  void _triggerTap() {
+    if (widget.haptic) HapticFeedback.selectionClick();
+    widget.onTap?.call();
   }
 
   @override
@@ -245,35 +253,67 @@ class _PressableState extends State<Pressable> {
 
     Widget content = AnimatedScale(
       scale: _down ? widget.scale : 1,
-      duration: _down ? const Duration(milliseconds: 90) : AppMotion.base,
-      curve: _down ? Curves.easeOut : AppMotion.backOut,
+      duration: _down ? const Duration(milliseconds: 90) : AppMotion.fast,
+      curve: _down ? Curves.easeOut : AppMotion.expoOut,
       child: widget.child,
     );
 
     if (!enabled) return content;
 
-    content = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      onTap: () {
-        if (widget.haptic) HapticFeedback.selectionClick();
-        widget.onTap?.call();
-      },
-      onLongPress: widget.onLongPress == null
-          ? null
-          : () {
-              if (widget.haptic) HapticFeedback.mediumImpact();
-              widget.onLongPress!.call();
-            },
-      child: content,
-    );
+    if (_focused) {
+      content = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.focusRadius),
+          border: Border.all(
+            color: const Color(0xFF233329),
+            width: 2,
+          ),
+        ),
+        child: content,
+      );
+    }
 
     return Semantics(
       button: true,
+      enabled: enabled,
       label: widget.semanticLabel,
-      child: content,
+      onTap: widget.onTap,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: SystemMouseCursors.click,
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused) {
+            setState(() => _focused = focused);
+          }
+        },
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              _triggerTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _set(true),
+          onTapUp: (_) => _set(false),
+          onTapCancel: () => _set(false),
+          onTap: _triggerTap,
+          onLongPress: widget.onLongPress == null
+              ? null
+              : () {
+                  if (widget.haptic) HapticFeedback.mediumImpact();
+                  widget.onLongPress!.call();
+                },
+          child: content,
+        ),
+      ),
     );
   }
 }

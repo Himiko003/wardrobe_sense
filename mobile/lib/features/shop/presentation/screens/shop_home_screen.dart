@@ -1,17 +1,20 @@
-import 'dart:ui';
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/localization/l10n_extension.dart';
 import '../../../../design/design.dart';
+import '../../../../shared/widgets/feedback/empty_state.dart';
+import '../../../../shared/widgets/feedback/error_state.dart';
 import '../../../cart/presentation/providers/cart_providers.dart';
+import '../../data/models/product_model.dart';
 import '../providers/shop_providers.dart';
 import '../widgets/catalog_filter_sheet.dart';
 import '../widgets/category_chip_bar.dart';
+import '../widgets/guest_auth_prompt.dart';
 import '../widgets/product_card.dart';
 
 class ShopHomeScreen extends ConsumerStatefulWidget {
@@ -26,6 +29,11 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
   late final ScrollController _scrollController;
 
   bool _hasSearchText = false;
+  Timer? _searchDebounce;
+  final List<ProductModel> _extraPagesItems = <ProductModel>[];
+  int _loadedPage = 1;
+  bool _isLoadingMore = false;
+  String? _loadMoreError;
 
   @override
   void initState() {
@@ -39,6 +47,7 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController
       ..removeListener(_handleSearchControllerChanged)
       ..dispose();
@@ -49,21 +58,69 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
   }
 
   void _handleSearchControllerChanged() {
-    final next = _searchController.text.trim().isNotEmpty;
+    final text = _searchController.text;
+    final next = text.trim().isNotEmpty;
 
-    if (next == _hasSearchText || !mounted) {
-      return;
+    if (next != _hasSearchText && mounted) {
+      setState(() {
+        _hasSearchText = next;
+      });
     }
 
-    setState(() {
-      _hasSearchText = next;
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      ref.read(productFilterProvider.notifier).setSearch(text.trim());
     });
   }
 
   void _clearSearch() {
+    _searchDebounce?.cancel();
     _searchController.clear();
-
     ref.read(productFilterProvider.notifier).setSearch('');
+  }
+
+  Future<void> _loadNextPage(int totalPages) async {
+    if (_isLoadingMore || _loadedPage >= totalPages) return;
+
+    final nextPage = _loadedPage + 1;
+    final filter = ref.read(productFilterProvider);
+    setState(() {
+      _isLoadingMore = true;
+      _loadMoreError = null;
+    });
+
+    try {
+      final repo = ref.read(catalogRepositoryProvider);
+      final response = await repo.getProducts(
+        category: filter.category,
+        brand: filter.brand,
+        style: filter.style,
+        minPrice: filter.minPrice,
+        maxPrice: filter.maxPrice,
+        search: filter.search,
+        sort: filter.sort,
+        page: nextPage,
+        limit: 20,
+      );
+
+      if (!mounted || ref.read(productFilterProvider) != filter) {
+        return;
+      }
+
+      setState(() {
+        _loadedPage = nextPage;
+        _extraPagesItems.addAll(response.items);
+        _isLoadingMore = false;
+        _loadMoreError = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreError = 'Could not load more pieces.';
+      });
+    }
   }
 
   Future<void> _refresh() async {
@@ -74,12 +131,29 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 250));
   }
 
+  Widget _editorialWidth(Widget child) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<ProductFilterState>(productFilterProvider, (previous, next) {
       if ((next.search == null || next.search!.isEmpty) &&
           _searchController.text.isNotEmpty) {
         _searchController.clear();
+      }
+      if (previous != next) {
+        setState(() {
+          _extraPagesItems.clear();
+          _loadedPage = 1;
+          _isLoadingMore = false;
+          _loadMoreError = null;
+        });
       }
     });
 
@@ -93,150 +167,249 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
       orElse: () => 0,
     );
 
+    final hasRecommended = recommendedAsync.maybeWhen(
+      data: (items) => items.isNotEmpty,
+      orElse: () => false,
+    );
+
     return Scaffold(
       backgroundColor: AppColors.primaryCanvas,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: _CommerceAmbientLayer()),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = math.min(constraints.maxWidth, 1120.0);
+          final crossAxisCount = availableWidth >= 900
+              ? 4
+              : availableWidth >= 560
+                  ? 3
+                  : 2;
+          const horizontalPadding = 20.0;
+          const crossAxisSpacing = 16.0;
+          final gridWidth = availableWidth - (horizontalPadding * 2);
+          final tileWidth =
+              (gridWidth - (crossAxisSpacing * (crossAxisCount - 1))) /
+                  crossAxisCount;
+          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+          final captionHeight = 86.0 * textScale.clamp(1.0, 1.45);
+          final mainAxisExtent = tileWidth * (4 / 3) + captionHeight;
 
-          RefreshIndicator(
+          return RefreshIndicator(
             color: AppColors.deepLuxuryAccent,
             backgroundColor: AppColors.primaryCanvas,
             onRefresh: _refresh,
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              slivers: [
-                // Pinned Sticky Editorial Masthead (frosted Warm Ivory & Sage)
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyShopMastheadDelegate(
-                    topPadding: MediaQuery.paddingOf(context).top,
-                    wishlistCount: wishlistCount,
-                    cartCount: cartCount,
-                    onFilter: () {
-                      CatalogFilterSheet.show(context);
-                    },
-                    onWishlist: () {
-                      context.push('/shop/wishlist');
-                    },
-                    onCart: () {
-                      context.push('/cart');
-                    },
+            child: FocusTraversalGroup(
+              policy: ReadingOrderTraversalPolicy(),
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyShopMastheadDelegate(
+                      topPadding: MediaQuery.paddingOf(context).top,
+                      wishlistCount: wishlistCount,
+                      cartCount: cartCount,
+                      onFilter: () => CatalogFilterSheet.show(context),
+                      onWishlist: () {
+                        if (!ensureAuthenticatedOrPromptLogin(
+                          context,
+                          ref,
+                          message: 'Sign in to view your wishlist.',
+                        )) {
+                          return;
+                        }
+                        context.push('/shop/wishlist');
+                      },
+                      onCart: () {
+                        if (!ensureAuthenticatedOrPromptLogin(
+                          context,
+                          ref,
+                          message: 'Sign in to view your shopping bag.',
+                        )) {
+                          return;
+                        }
+                        context.push('/cart');
+                      },
+                    ),
                   ),
-                ),
-
-                // Editorial Title, Haute Marquee & Search
-                SliverToBoxAdapter(
-                  child: _CommerceEditorialHeader(
-                    searchController: _searchController,
-                    hasSearchText: _hasSearchText,
-                    onSearchSubmitted: (value) {
-                      ref
-                          .read(productFilterProvider.notifier)
-                          .setSearch(value.trim());
-                    },
-                    onClearSearch: _clearSearch,
-                  ),
-                ),
-
-                // AI Wardrobe Gap Callout Banner (Soft Sage Editorial Card)
-                const SliverToBoxAdapter(
-                  child: _WardrobeGapBanner(),
-                ),
-
-                // Curated For Your Wardrobe Lookbook Rail
-                if (recommendedAsync.maybeWhen(
-                  data: (items) => items.isNotEmpty,
-                  orElse: () => false,
-                ))
                   SliverToBoxAdapter(
-                    child: _RecommendedRail(asyncValue: recommendedAsync),
-                  ),
-
-                // Category Filter Bar & Options
-                SliverToBoxAdapter(
-                  child: _ShopFilterHeader(
-                    onFilter: () {
-                      CatalogFilterSheet.show(context);
-                    },
-                  ),
-                ),
-
-                // Catalog Section Header
-                SliverToBoxAdapter(
-                  child: _CatalogSectionHeader(asyncValue: catalogAsync),
-                ),
-
-                // Editorial 2-Column Catalog Grid
-                catalogAsync.when(
-                  loading: () {
-                    return const SliverPadding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 40),
-                      sliver: _CatalogLoadingGrid(),
-                    );
-                  },
-                  error: (error, stackTrace) {
-                    return SliverToBoxAdapter(
-                      child: _CatalogErrorState(
-                        onRetry: () {
-                          ref.invalidate(catalogProductsProvider);
+                    child: _editorialWidth(
+                      _CommerceEditorialHeader(
+                        searchController: _searchController,
+                        hasSearchText: _hasSearchText,
+                        onSearchSubmitted: (value) {
+                          _searchDebounce?.cancel();
+                          ref
+                              .read(productFilterProvider.notifier)
+                              .setSearch(value.trim());
                         },
+                        onClearSearch: _clearSearch,
                       ),
-                    );
-                  },
-                  data: (response) {
-                    final items = response.items;
-
-                    if (items.isEmpty) {
-                      return const SliverToBoxAdapter(
-                        child: _CatalogEmptyState(),
-                      );
-                    }
-
-                    return SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 28,
-                          childAspectRatio: 0.58,
+                    ),
+                  ),
+                  if (hasRecommended)
+                    SliverToBoxAdapter(
+                      child: _editorialWidth(
+                        _RecommendedRail(asyncValue: recommendedAsync),
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: _editorialWidth(
+                      _ShopFilterHeader(
+                        onFilter: () => CatalogFilterSheet.show(context),
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: _editorialWidth(
+                      _CatalogSectionHeader(asyncValue: catalogAsync),
+                    ),
+                  ),
+                  catalogAsync.when(
+                    loading: () {
+                      return SliverToBoxAdapter(
+                        child: _editorialWidth(
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                            child: GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: crossAxisCount * 2,
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                crossAxisSpacing: crossAxisSpacing,
+                                mainAxisSpacing: 24,
+                                mainAxisExtent: mainAxisExtent,
+                              ),
+                              itemBuilder: (_, _) => const _ProductSkeleton(),
+                            ),
+                          ),
                         ),
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final product = items[index];
-
-                          return _ProductReveal(
-                            index: index,
-                            child: _CommerceProductCard(
-                              product: product,
-                              onTap: () {
-                                context.push('/shop/product/${product.id}');
+                      );
+                    },
+                    error: (error, stackTrace) {
+                      return SliverToBoxAdapter(
+                        child: _editorialWidth(
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: ErrorState(
+                              title: 'Unable to load the collection',
+                              message:
+                                  'Something interrupted the catalog request.',
+                              retryLabel: 'Try Again',
+                              onRetry: () {
+                                ref.invalidate(catalogProductsProvider);
                               },
                             ),
-                          );
-                        }, childCount: items.length),
-                      ),
-                    );
-                  },
-                ),
+                          ),
+                        ),
+                      );
+                    },
+                    data: (response) {
+                      final seenIds = <String>{};
+                      final items = <ProductModel>[];
+                      for (final p in [
+                        ...response.items,
+                        ..._extraPagesItems,
+                      ]) {
+                        if (seenIds.add(p.id)) {
+                          items.add(p);
+                        }
+                      }
 
-                const SliverToBoxAdapter(child: SizedBox(height: 126)),
-              ],
+                      if (items.isEmpty) {
+                        return SliverToBoxAdapter(
+                          child: _editorialWidth(
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: EmptyState(
+                                icon: Icons.search_off_rounded,
+                                title: 'No matching pieces',
+                                message:
+                                    'Try a different search or loosen your filters.',
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      final hasMorePages =
+                          _loadedPage < response.pagination.totalPages;
+
+                      return SliverToBoxAdapter(
+                        child: _editorialWidth(
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                            child: Column(
+                              children: [
+                                GridView.builder(
+                                  shrinkWrap: true,
+                                  physics:
+                                      const NeverScrollableScrollPhysics(),
+                                  itemCount: items.length,
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing: crossAxisSpacing,
+                                    mainAxisSpacing: 26,
+                                    mainAxisExtent: mainAxisExtent,
+                                  ),
+                                  itemBuilder: (context, index) {
+                                    final product = items[index];
+                                    return ProductCard(
+                                      product: product,
+                                      onTap: () => context
+                                          .push('/shop/product/${product.id}'),
+                                    );
+                                  },
+                                ),
+                                if (_loadMoreError != null) ...[
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _loadMoreError!,
+                                    style: AppType.body(13, color: AppColors.danger),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextButton(
+                                    onPressed: () => _loadNextPage(
+                                      response.pagination.totalPages,
+                                    ),
+                                    child: const Text('Retry'),
+                                  ),
+                                ] else if (hasMorePages) ...[
+                                  const SizedBox(height: 20),
+                                  AppButton(
+                                    label: 'Load More',
+                                    variant: AppButtonVariant.outline,
+                                    showArrow: false,
+                                    expand: false,
+                                    isLoading: _isLoadingMore,
+                                    onPressed: _isLoadingMore
+                                        ? null
+                                        : () => _loadNextPage(
+                                              response.pagination.totalPages,
+                                            ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 36)),
+                ],
+              ),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
-
-/* ──────────────────────────────────────────────
- * STICKY MASTHEAD (PINNED & FROSTED WARM IVORY)
- * ────────────────────────────────────────────── */
 
 class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
   const _StickyShopMastheadDelegate({
@@ -257,10 +430,10 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onCart;
 
   @override
-  double get minExtent => topPadding + 52.0;
+  double get minExtent => topPadding + 56.0;
 
   @override
-  double get maxExtent => topPadding + 52.0;
+  double get maxExtent => topPadding + 56.0;
 
   @override
   Widget build(
@@ -270,30 +443,23 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
   ) {
     final isScrolled = overlapsContent || shrinkOffset > 0;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: isScrolled ? 16.0 : 0.001,
-          sigmaY: isScrolled ? 16.0 : 0.001,
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isScrolled
-                ? AppColors.primaryCanvas.withValues(alpha: 0.94)
-                : Colors.transparent,
-            border: Border(
-              bottom: BorderSide(
-                color: isScrolled
-                    ? AppColors.hairlineDivider
-                    : Colors.transparent,
-                width: 1.0,
-              ),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primaryCanvas,
+        border: Border(
+          bottom: BorderSide(
+            color: isScrolled ? AppColors.hairlineDivider : Colors.transparent,
+            width: 0.9,
           ),
-          padding: EdgeInsets.only(top: topPadding),
-          alignment: Alignment.center,
+        ),
+      ),
+      padding: EdgeInsets.only(top: topPadding),
+      alignment: Alignment.center,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
           child: SizedBox(
-            height: 52,
+            height: 56,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -303,63 +469,30 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'WARDROBE SENSE',
-                            style: GoogleFonts.dmMono(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 2.2,
-                              color: AppColors.primaryTypographyInk,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.sageSurfaceTint,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: AppColors.hairlineDivider,
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              'VOL. 04',
-                              style: GoogleFonts.dmMono(
-                                fontSize: 8,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.2,
-                                color: AppColors.deepLuxuryAccent,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        'WARDROBE SENSE',
+                        style: AppType.label(size: 12, color: AppColors.primaryTypographyInk, weight: FontWeight.w700, tracking: 2.2),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _CommerceIconButton(
+                        key: const ValueKey('shop_filter_button'),
                         icon: Icons.tune_outlined,
                         tooltip: context.l10n.filterAndSortTooltip,
                         onPressed: onFilter,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       _CommerceIconButton(
                         icon: Icons.favorite_border_rounded,
                         tooltip: context.l10n.wishlistTooltip,
                         badge: wishlistCount > 0 ? wishlistCount : null,
                         onPressed: onWishlist,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       _CommerceIconButton(
                         icon: Icons.shopping_bag_outlined,
                         tooltip: context.l10n.shoppingBag,
@@ -385,10 +518,6 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-/* ──────────────────────────────────────────────
- * EDITORIAL HEADER
- * ────────────────────────────────────────────── */
-
 class _CommerceEditorialHeader extends StatelessWidget {
   const _CommerceEditorialHeader({
     required this.searchController,
@@ -406,96 +535,58 @@ class _CommerceEditorialHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.l10n.curatedCommerceTitle,
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 32,
-              fontWeight: FontWeight.w600,
-              height: 1.08,
-              letterSpacing: -0.5,
-              color: AppColors.primaryTypographyInk,
-            ),
+            style: AppType.heading(34, weight: FontWeight.w600, color: AppColors.primaryTypographyInk, letterSpacing: -0.5, height: 1.08),
           ),
-
-          const SizedBox(height: 10),
-
-          // Haute-Couture Marquee Ribbon
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            decoration: const BoxDecoration(
-              border: Border.symmetric(
-                horizontal: BorderSide(
-                  color: AppColors.hairlineDivider,
-                  width: 1.0,
-                ),
-              ),
-            ),
-            child: Marquee(
-              text:
-                  '✦  ARCHITECTURAL CUTS  ✦  FRENCH FLAX LINEN  ✦  SCULPTURAL KNITS  ✦  INTENTIONAL SILHOUETTES  ✦  TACTILE LUXURY  ✦  ',
-              style: GoogleFonts.dmMono(
-                fontSize: 9.0,
-                color: AppColors.secondaryMutedText,
-                letterSpacing: 2.0,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // Minimalist Boutique Search Input
-          Container(
+            constraints: const BoxConstraints(minHeight: 46),
             decoration: BoxDecoration(
               color: AppColors.secondarySurface,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               border: Border.all(
                 color: AppColors.hairlineDivider,
-                width: 1.0,
+                width: 0.9,
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: TextField(
+              key: const ValueKey('shop_search_field'),
               controller: searchController,
               onSubmitted: onSearchSubmitted,
               textInputAction: TextInputAction.search,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13.5,
-                color: AppColors.primaryTypographyInk,
-              ),
+              style: AppType.body(13.5, color: AppColors.primaryTypographyInk),
               decoration: InputDecoration(
                 hintText: context.l10n.searchCatalogHint,
-                hintStyle: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  color: AppColors.secondaryMutedText,
-                ),
+                hintStyle: AppType.body(13.5, color: AppColors.secondaryMutedText),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
                   color: AppColors.secondaryMutedText,
                   size: 20,
                 ),
-                suffixIcon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: hasSearchText
-                      ? IconButton(
-                          key: const ValueKey('clear'),
-                          tooltip: context.l10n.clearSearch,
-                          onPressed: onClearSearch,
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: AppColors.secondaryMutedText,
-                          ),
-                        )
-                      : const SizedBox(key: ValueKey('empty'), width: 12),
-                ),
+                suffixIcon: hasSearchText
+                    ? IconButton(
+                        key: const ValueKey('clear'),
+                        tooltip: context.l10n.clearSearch,
+                        onPressed: onClearSearch,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: AppColors.secondaryMutedText,
+                        ),
+                      )
+                    : null,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 10,
+                  vertical: 12,
                 ),
               ),
             ),
@@ -506,94 +597,9 @@ class _CommerceEditorialHeader extends StatelessWidget {
   }
 }
 
-/* ──────────────────────────────────────────────
- * WARDROBE GAP BANNER (AI PERSPECTIVE)
- * ────────────────────────────────────────────── */
-
-class _WardrobeGapBanner extends StatelessWidget {
-  const _WardrobeGapBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: AppColors.sageSurfaceTint,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: AppColors.hairlineDivider,
-            width: 1.0,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    color: AppColors.primaryBrandAccent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'AI WARDROBE GAP ANALYSIS',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.dmMono(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: AppColors.deepLuxuryAccent,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'CURATED EDIT',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 8.0,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.0,
-                    color: AppColors.secondaryMutedText,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Wardrobe Perspective: Elevating Your Smart-Casual Rotation',
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.deepLuxuryAccent,
-                height: 1.15,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Our stylist engine identified an opportunity to bridge your tailored pieces with everyday rotation using curated tonal layers.',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11.5,
-                color: AppColors.primaryTypographyInk.withValues(alpha: 0.8),
-                height: 1.35,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CommerceIconButton extends StatefulWidget {
+class _CommerceIconButton extends StatelessWidget {
   const _CommerceIconButton({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onPressed,
@@ -606,57 +612,49 @@ class _CommerceIconButton extends StatefulWidget {
   final int? badge;
 
   @override
-  State<_CommerceIconButton> createState() => _CommerceIconButtonState();
-}
-
-class _CommerceIconButtonState extends State<_CommerceIconButton> {
-  bool _pressed = false;
-
-  @override
   Widget build(BuildContext context) {
+    final semanticName = badge != null ? '$tooltip ($badge)' : tooltip;
+
     return Tooltip(
-      message: widget.tooltip,
-      child: GestureDetector(
-        onTapDown: (_) {
-          setState(() => _pressed = true);
-          HapticFeedback.lightImpact();
-        },
-        onTapCancel: () => setState(() => _pressed = false),
-        onTapUp: (_) {
-          setState(() => _pressed = false);
-          widget.onPressed();
-        },
-        child: AnimatedScale(
-          scale: _pressed ? 0.92 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          child: Container(
-            height: 40,
-            width: 40,
-            decoration: BoxDecoration(
-              color: AppColors.secondarySurface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: AppColors.hairlineDivider,
-                width: 1.0,
-              ),
-            ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Center(
-                  child: Icon(
-                    widget.icon,
-                    color: AppColors.deepLuxuryAccent,
-                    size: 19,
-                  ),
+      message: tooltip,
+      child: Pressable(
+        semanticLabel: semanticName,
+        focusRadius: AppRadius.xs,
+        scale: 0.94,
+        onTap: onPressed,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: AppColors.secondarySurface,
+                borderRadius: BorderRadius.circular(AppRadius.xs),
+                border: Border.all(
+                  color: AppColors.controlBorder,
+                  width: 0.9,
                 ),
-                if (widget.badge != null)
-                  Positioned(
-                    top: -4,
-                    right: -4,
-                    child: _CountBadge(value: widget.badge!),
+              ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Center(
+                    child: Icon(
+                      icon,
+                      color: AppColors.deepLuxuryAccent,
+                      size: 19,
+                    ),
                   ),
-              ],
+                  if (badge != null)
+                    Positioned(
+                      top: -5,
+                      right: -5,
+                      child: _CountBadge(value: badge!),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -673,80 +671,42 @@ class _CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: AppColors.deepLuxuryAccent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.primaryCanvas, width: 1.2),
       ),
       alignment: Alignment.center,
       child: Text(
         value > 99 ? '99+' : '$value',
-        style: GoogleFonts.dmMono(
-          fontSize: 7.5,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primaryCanvas,
-        ),
+        style: AppType.label(size: 9.5, color: AppColors.primaryCanvas, weight: FontWeight.w700),
       ),
     );
   }
 }
 
-/* ──────────────────────────────────────────────
- * RECOMMENDED RAIL
- * ────────────────────────────────────────────── */
-
-class _RecommendedRail extends StatefulWidget {
+class _RecommendedRail extends ConsumerWidget {
   const _RecommendedRail({required this.asyncValue});
 
   final AsyncValue<dynamic> asyncValue;
 
   @override
-  State<_RecommendedRail> createState() => _RecommendedRailState();
-}
-
-class _RecommendedRailState extends State<_RecommendedRail> {
-  late final ScrollController _scrollController;
-  int _currentPage = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-    _scrollController.addListener(_onScroll);
-  }
-
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    const itemStride = 210.0 + 14.0;
-    final page = (_scrollController.offset / itemStride).round();
-    if (page != _currentPage) {
-      setState(() {
-        _currentPage = page;
-      });
-      HapticFeedback.selectionClick();
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return widget.asyncValue.when(
-      loading: () =>
-          const SizedBox(height: 360, child: _RecommendedLoadingRail()),
+  Widget build(BuildContext context, WidgetRef ref) {
+    return asyncValue.when(
+      loading: () => const SizedBox.shrink(),
       error: (_, _) => const SizedBox.shrink(),
       data: (recommended) {
         if (recommended.isEmpty) return const SizedBox.shrink();
 
+        const railCardWidth = 170.0;
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final railHeight =
+            railCardWidth * (4 / 3) + 86.0 * textScale.clamp(1.0, 1.45);
+
         return Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 8),
+          padding: const EdgeInsets.only(top: 2, bottom: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -754,56 +714,24 @@ class _RecommendedRailState extends State<_RecommendedRail> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    Container(
-                      height: 24,
-                      width: 24,
-                      decoration: BoxDecoration(
-                        color: AppColors.sageSurfaceTint,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: AppColors.hairlineDivider,
-                          width: 1.0,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.diamond_outlined,
-                        size: 13,
-                        color: AppColors.deepLuxuryAccent,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.l10n.curatedForYourWardrobe,
-                        style: GoogleFonts.dmMono(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
+                        style: AppType.label(
+                          size: 11,
+                          weight: FontWeight.w700,
+                          tracking: 1.2,
                           color: AppColors.primaryTypographyInk,
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondarySurface,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: AppColors.hairlineDivider,
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        '${recommended.length} CURATED',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                          color: AppColors.deepLuxuryAccent,
-                        ),
+                    Text(
+                      '${recommended.length} ${recommended.length == 1 ? 'piece' : 'pieces'}',
+                      style: AppType.label(
+                        size: 11,
+                        weight: FontWeight.w600,
+                        tracking: 0.6,
+                        color: AppColors.secondaryMutedText,
                       ),
                     ),
                   ],
@@ -811,50 +739,24 @@ class _RecommendedRailState extends State<_RecommendedRail> {
               ),
               const SizedBox(height: 10),
               SizedBox(
-                height: 265,
+                height: railHeight,
                 child: ListView.separated(
-                  controller: _scrollController,
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: recommended.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 14),
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
                   itemBuilder: (context, index) {
                     final product = recommended[index];
-
                     return SizedBox(
-                      width: 200,
-                      child: _CommerceProductCard(
+                      width: railCardWidth,
+                      child: ProductCard(
                         product: product,
-                        onTap: () {
-                          context.push('/shop/product/${product.id}');
-                        },
+                        onTap: () =>
+                            context.push('/shop/product/${product.id}'),
                       ),
                     );
                   },
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(
-                    recommended.length.clamp(0, 7),
-                    (i) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      height: 3,
-                      width: i == _currentPage ? 18 : 5,
-                      decoration: BoxDecoration(
-                        color: i == _currentPage
-                            ? AppColors.deepLuxuryAccent
-                            : AppColors.hairlineDivider,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -865,39 +767,6 @@ class _RecommendedRailState extends State<_RecommendedRail> {
   }
 }
 
-class _RecommendedLoadingRail extends StatelessWidget {
-  const _RecommendedLoadingRail();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SkeletonLine(width: 170, height: 14),
-          const SizedBox(height: 10),
-          const _SkeletonLine(width: 250, height: 11),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Row(
-              children: const [
-                Expanded(child: _ProductSkeleton()),
-                SizedBox(width: 12),
-                Expanded(child: _ProductSkeleton()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * FILTER HEADER
- * ────────────────────────────────────────────── */
-
 class _ShopFilterHeader extends StatelessWidget {
   const _ShopFilterHeader({required this.onFilter});
 
@@ -906,10 +775,10 @@ class _ShopFilterHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+      padding: const EdgeInsets.fromLTRB(0, 4, 20, 6),
       child: Row(
         children: [
-          const Expanded(child: SizedBox(height: 42, child: CategoryChipBar())),
+          const Expanded(child: SizedBox(height: 44, child: CategoryChipBar())),
           const SizedBox(width: 8),
           _CompactFilterButton(onPressed: onFilter),
         ],
@@ -925,36 +794,40 @@ class _CompactFilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onPressed();
-      },
-      scale: 0.92,
-      child: Container(
-        height: 40,
-        width: 40,
-        decoration: BoxDecoration(
-          color: AppColors.secondarySurface,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: AppColors.hairlineDivider,
-            width: 1.0,
+    return Tooltip(
+      message: 'Filter & Sort',
+      child: Pressable(
+        onTap: onPressed,
+        semanticLabel: 'Filter and sort catalog',
+        focusRadius: AppRadius.xs,
+        scale: 0.94,
+        child: SizedBox(
+          height: 44,
+          width: 44,
+          child: Center(
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                color: AppColors.secondarySurface,
+                borderRadius: BorderRadius.circular(AppRadius.xs),
+                border: Border.all(
+                  color: AppColors.controlBorder,
+                  width: 0.9,
+                ),
+              ),
+              child: const Icon(
+                Icons.filter_list_rounded,
+                color: AppColors.deepLuxuryAccent,
+                size: 18,
+              ),
+            ),
           ),
-        ),
-        child: const Icon(
-          Icons.filter_list_rounded,
-          color: AppColors.deepLuxuryAccent,
-          size: 18,
         ),
       ),
     );
   }
 }
-
-/* ──────────────────────────────────────────────
- * CATALOG HEADER
- * ────────────────────────────────────────────── */
 
 class _CatalogSectionHeader extends StatelessWidget {
   const _CatalogSectionHeader({required this.asyncValue});
@@ -976,10 +849,10 @@ class _CatalogSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               context.l10n.collectionTitle,
-              style: GoogleFonts.dmMono(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.8,
+              style: AppType.label(
+                size: 11.5,
+                weight: FontWeight.w700,
+                tracking: 1.5,
                 color: AppColors.primaryTypographyInk,
               ),
             ),
@@ -987,136 +860,16 @@ class _CatalogSectionHeader extends StatelessWidget {
           if (itemCount > 0)
             Text(
               '$itemCount PIECES',
-              style: GoogleFonts.dmMono(
-                fontSize: 8.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
+              style: AppType.label(
+                size: 11,
+                weight: FontWeight.w600,
+                tracking: 0.9,
                 color: AppColors.secondaryMutedText,
               ),
             ),
         ],
       ),
     );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * PRODUCT CARD MOTION
- * ────────────────────────────────────────────── */
-
-class _CommerceProductCard extends StatefulWidget {
-  const _CommerceProductCard({required this.product, required this.onTap});
-
-  final dynamic product;
-  final VoidCallback onTap;
-
-  @override
-  State<_CommerceProductCard> createState() => _CommerceProductCardState();
-}
-
-class _CommerceProductCardState extends State<_CommerceProductCard> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _pressed = true);
-        HapticFeedback.lightImpact();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? 0.98 : 1.0,
-        duration: const Duration(milliseconds: 140),
-        child: ProductCard(product: widget.product, onTap: null),
-      ),
-    );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * REVEAL MOTION
- * ────────────────────────────────────────────── */
-
-class _ProductReveal extends StatefulWidget {
-  const _ProductReveal({
-    required this.index,
-    required this.child,
-  });
-
-  final int index;
-  final Widget child;
-
-  @override
-  State<_ProductReveal> createState() => _ProductRevealState();
-}
-
-class _ProductRevealState extends State<_ProductReveal>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 280),
-    );
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutCubic,
-      ),
-      child: widget.child,
-      builder: (context, child) {
-        final value = _controller.value;
-
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - value)),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * LOADING SKELETON
- * ────────────────────────────────────────────── */
-
-class _CatalogLoadingGrid extends SliverGrid {
-  const _CatalogLoadingGrid()
-      : super(
-          delegate: const SliverChildBuilderDelegate(_builder, childCount: 6),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 28,
-            childAspectRatio: 0.58,
-          ),
-        );
-
-  static Widget _builder(BuildContext context, int index) {
-    return const _ProductSkeleton();
   }
 }
 
@@ -1127,213 +880,23 @@ class _ProductSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
+      children: [
         Expanded(
-          child: _SkeletonBlock(radius: 4),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.secondarySurface,
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              border: Border.all(color: AppColors.hairlineDivider),
+            ),
+          ),
         ),
-        SizedBox(height: 10),
-        _SkeletonLine(width: 80, height: 10),
-        SizedBox(height: 5),
-        _SkeletonLine(width: 130, height: 12),
-        SizedBox(height: 5),
-        _SkeletonLine(width: 70, height: 12),
+        const SizedBox(height: 10),
+        Container(width: 80, height: 11, color: AppColors.secondarySurface),
+        const SizedBox(height: 5),
+        Container(width: 130, height: 14, color: AppColors.secondarySurface),
+        const SizedBox(height: 5),
+        Container(width: 72, height: 12, color: AppColors.secondarySurface),
       ],
     );
   }
-}
-
-class _SkeletonBlock extends StatelessWidget {
-  const _SkeletonBlock({required this.radius});
-
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.secondarySurface,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: AppColors.hairlineDivider,
-          width: 1.0,
-        ),
-      ),
-    );
-  }
-}
-
-class _SkeletonLine extends StatelessWidget {
-  const _SkeletonLine({required this.width, required this.height});
-
-  final double width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: AppColors.secondarySurface,
-        borderRadius: BorderRadius.circular(2),
-      ),
-    );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * EMPTY / ERROR
- * ────────────────────────────────────────────── */
-
-class _CatalogEmptyState extends StatelessWidget {
-  const _CatalogEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 48, 28, 56),
-      child: Column(
-        children: [
-          Container(
-            height: 72,
-            width: 72,
-            decoration: BoxDecoration(
-              color: AppColors.secondarySurface,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.hairlineDivider),
-            ),
-            child: const Icon(
-              Icons.search_off_rounded,
-              size: 32,
-              color: AppColors.secondaryMutedText,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'No matching pieces',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryTypographyInk,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Try a different search or loosen your filters.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: AppColors.secondaryMutedText,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CatalogErrorState extends StatelessWidget {
-  const _CatalogErrorState({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 50, 24, 50),
-      child: Column(
-        children: [
-          Container(
-            height: 72,
-            width: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.secondarySurface,
-              border: Border.all(color: AppColors.hairlineDivider),
-            ),
-            child: const Icon(
-              Icons.cloud_off_rounded,
-              size: 30,
-              color: AppColors.secondaryMutedText,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Unable to load the collection',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryTypographyInk,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Something interrupted the catalog request.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              color: AppColors.secondaryMutedText,
-            ),
-          ),
-          const SizedBox(height: 20),
-          AppButton(
-            label: 'Try Again',
-            variant: AppButtonVariant.outline,
-            expand: false,
-            onPressed: onRetry,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/* ──────────────────────────────────────────────
- * AMBIENT LAYER
- * ────────────────────────────────────────────── */
-
-class _CommerceAmbientLayer extends StatelessWidget {
-  const _CommerceAmbientLayer();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(painter: _CommerceAmbientPainter());
-  }
-}
-
-class _CommerceAmbientPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Upper-right subtle mist sage atmospheric radiance
-    final sagePaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(0.85, -0.85),
-        radius: 1.1,
-        colors: [
-          AppColors.sageSurfaceTint.withValues(alpha: 0.6),
-          AppColors.sageSurfaceTint.withValues(alpha: 0.15),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.45, 1.0],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, sagePaint);
-
-    // Center-left subtle oatmeal warmth
-    final stonePaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.85, 0.35),
-        radius: 0.9,
-        colors: [
-          AppColors.secondarySurface.withValues(alpha: 0.5),
-          Colors.transparent,
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, stonePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

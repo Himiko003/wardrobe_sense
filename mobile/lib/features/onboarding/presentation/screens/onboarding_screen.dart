@@ -10,6 +10,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../shop/presentation/providers/shop_providers.dart';
+import '../../../stylist/presentation/providers/stylist_providers.dart';
 import '../../../wardrobe/data/models/wardrobe_enums.dart';
 import '../widgets/color_swatch_card.dart';
 import '../widgets/curator_id_card.dart';
@@ -304,6 +306,118 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.initState();
     _displayNameController = TextEditingController();
     _displayNameController.addListener(_onDisplayNameChanged);
+    Future.microtask(_loadExistingPreferences);
+  }
+
+  Future<void> _loadExistingPreferences() async {
+    final authState = ref.read(authControllerProvider);
+    if (authState case AuthStateAuthenticated(:final displayName)) {
+      if (displayName != null &&
+          displayName.isNotEmpty &&
+          _displayNameController.text.isEmpty) {
+        _displayNameController.text = displayName;
+      }
+    }
+
+    try {
+      final prefs = await ref.read(authRepositoryProvider).getPreferences();
+      if (!mounted) return;
+      setState(() {
+        if (prefs.preferredStyles.isNotEmpty) {
+          final parsedStyles = prefs.preferredStyles
+              .map(_parseStyleFromApi)
+              .whereType<WardrobeStyle>()
+              .toSet();
+          if (parsedStyles.isNotEmpty) {
+            _selectedStyles
+              ..clear()
+              ..addAll(parsedStyles);
+          }
+        }
+        if (prefs.preferredColors.isNotEmpty) {
+          _selectedColorNames
+            ..clear()
+            ..addAll(prefs.preferredColors);
+        }
+        if (prefs.occasions.isNotEmpty) {
+          final parsedOccasions = prefs.occasions
+              .map(_parseOccasionFromApi)
+              .whereType<WardrobeOccasion>()
+              .toSet();
+          if (parsedOccasions.isNotEmpty) {
+            _selectedOccasions
+              ..clear()
+              ..addAll(parsedOccasions);
+          }
+        }
+      });
+    } catch (_) {
+      // Keep default selections when offline or uninitialized.
+    }
+  }
+
+  String _styleToApi(WardrobeStyle style) {
+    return switch (style) {
+      WardrobeStyle.casual => 'CASUAL',
+      WardrobeStyle.smartCasual => 'SMART_CASUAL',
+      WardrobeStyle.formal => 'FORMAL',
+      WardrobeStyle.streetwear => 'STREETWEAR',
+      WardrobeStyle.sporty => 'SPORTY',
+      WardrobeStyle.minimal => 'MINIMAL',
+      WardrobeStyle.vintage => 'VINTAGE',
+      WardrobeStyle.workwear => 'WORKWEAR',
+      WardrobeStyle.preppy => 'PREPPY',
+      WardrobeStyle.other => 'OTHER',
+    };
+  }
+
+  WardrobeStyle? _parseStyleFromApi(String value) {
+    return switch (value.toUpperCase()) {
+      'CASUAL' => WardrobeStyle.casual,
+      'SMART_CASUAL' => WardrobeStyle.smartCasual,
+      'FORMAL' => WardrobeStyle.formal,
+      'STREETWEAR' => WardrobeStyle.streetwear,
+      'SPORTY' => WardrobeStyle.sporty,
+      'MINIMAL' => WardrobeStyle.minimal,
+      'VINTAGE' => WardrobeStyle.vintage,
+      'WORKWEAR' => WardrobeStyle.workwear,
+      'PREPPY' => WardrobeStyle.preppy,
+      'OTHER' => WardrobeStyle.other,
+      _ => null,
+    };
+  }
+
+  String _occasionToApi(WardrobeOccasion occasion) {
+    return switch (occasion) {
+      WardrobeOccasion.campus => 'CAMPUS',
+      WardrobeOccasion.casual => 'CASUAL',
+      WardrobeOccasion.work => 'WORK',
+      WardrobeOccasion.dinner => 'DINNER',
+      WardrobeOccasion.formalEvent => 'FORMAL_EVENT',
+      WardrobeOccasion.party => 'PARTY',
+      WardrobeOccasion.sport => 'SPORT',
+      WardrobeOccasion.travel => 'TRAVEL',
+      WardrobeOccasion.outdoor => 'OUTDOOR',
+      WardrobeOccasion.daily => 'DAILY',
+      WardrobeOccasion.other => 'OTHER',
+    };
+  }
+
+  WardrobeOccasion? _parseOccasionFromApi(String value) {
+    return switch (value.toUpperCase()) {
+      'CAMPUS' => WardrobeOccasion.campus,
+      'CASUAL' => WardrobeOccasion.casual,
+      'WORK' => WardrobeOccasion.work,
+      'DINNER' => WardrobeOccasion.dinner,
+      'FORMAL_EVENT' => WardrobeOccasion.formalEvent,
+      'PARTY' => WardrobeOccasion.party,
+      'SPORT' => WardrobeOccasion.sport,
+      'TRAVEL' => WardrobeOccasion.travel,
+      'OUTDOOR' => WardrobeOccasion.outdoor,
+      'DAILY' => WardrobeOccasion.daily,
+      'OTHER' => WardrobeOccasion.other,
+      _ => null,
+    };
   }
 
   void _onDisplayNameChanged() {
@@ -370,18 +484,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             .updateDisplayName(displayName);
       }
 
+      await authRepo.updatePreferences(
+        preferredStyles: _selectedStyles.map(_styleToApi).toList(),
+        preferredColors: _selectedColorNames.toList(),
+        occasions: _selectedOccasions.map(_occasionToApi).toList(),
+      );
+
       await ref.read(authControllerProvider.notifier).completeOnboarding();
+      ref.invalidate(wardrobeGapsProvider);
+      ref.invalidate(outfitGeneratorProvider);
+      ref.invalidate(savedOutfitsProvider);
+      ref.invalidate(productCompatibilityProvider);
+      ref.invalidate(recommendedProductsProvider);
       if (mounted) {
         if (context.canPop()) {
           context.pop();
-          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n != null
-                    ? '${l10n.stylePreferencesTitle} ${l10n.save.toLowerCase()}'
-                    : 'Style preferences updated',
-              ),
+            const SnackBar(
+              content: Text('Style preferences saved successfully'),
               backgroundColor: AppColors.charcoal,
             ),
           );
@@ -429,9 +549,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.warmIvory,
+      backgroundColor: AppColors.primaryCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.primaryCanvas,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: _currentPage > 0
             ? Padding(
@@ -454,34 +575,41 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                   )
                 : null),
-        title: Text(
-          l10n?.atelierEdition ?? 'WS // ATELIER',
-          style: AppType.label(
-            size: 11,
-            color: AppColors.muted,
-            weight: FontWeight.w700,
-            tracking: 2.2,
+        titleSpacing: 8,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            l10n?.atelierEdition ?? 'WARDROBE SENSE',
+            style: AppType.label(
+              size: 11,
+              color: AppColors.secondaryMutedText,
+              weight: FontWeight.w700,
+              tracking: 1.6,
+            ),
           ),
         ),
         centerTitle: true,
         actions: [
           const LanguageSelectorButton(compact: true),
-          const SizedBox(width: 4),
           if (_currentPage < 4)
             TextButton(
               onPressed: () {
                 HapticFeedback.lightImpact();
                 _pageController.animateToPage(
                   4,
-                  duration: const Duration(milliseconds: 450),
+                  duration: const Duration(milliseconds: 350),
                   curve: AppMotion.expoOut,
                 );
               },
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
               child: Text(
                 l10n?.skipButton ?? 'Skip',
                 style: AppType.body(
                   13.5,
-                  color: AppColors.boneDim,
+                  color: AppColors.deepLuxuryAccent,
                   weight: FontWeight.w600,
                 ),
               ),
@@ -489,15 +617,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: Stack(
-        children: [
-          // Dynamic Atmospheric Aurora
-          const Positioned.fill(
-            child: AuroraBackground(
-              opacity: 0.55,
-            ),
-          ),
-          SafeArea(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
                 // Segmented Progress Bar
@@ -546,13 +669,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
   // ---------------------------------------------------------------------------
-  // STEP 1: WELCOME & 3D INTERACTIVE MANIFESTO
+  // STEP 1: EDITORIAL WELCOME & CORE BENEFITS
   // ---------------------------------------------------------------------------
   Widget _buildWelcomePage(AppLocalizations? l10n) {
     return SingleChildScrollView(
@@ -561,89 +684,57 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Interactive 3D Exploded Layer Stack
-          Reveal(
-            child: _build3DHeroStack(),
-          ),
-          const SizedBox(height: 18),
-
-          Reveal(
-            delay: const Duration(milliseconds: 100),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.raised,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.hairline),
-              ),
-              child: Text(
-                'PHILOSOPHY // 01',
-                style: AppType.label(
-                  size: 9.5,
-                  weight: FontWeight.w700,
-                  tracking: 2.0,
-                  color: AppColors.acid,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.sageSurfaceTint,
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              border: Border.all(color: AppColors.hairlineDivider),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n?.manifestoTitle ?? 'Understand what you own before you buy.',
+                  style: AppType.display(
+                    30,
+                    color: AppColors.primaryTypographyInk,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n?.manifestoDescription ??
+                      'Catalog the garments in your closet, build intentional daily outfits tailored to weather and occasion, and identify true wardrobe gaps before you shop.',
+                  style: AppType.body(
+                    14,
+                    color: AppColors.secondaryMutedText,
+                    height: 1.5,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-
-          Reveal(
-            delay: const Duration(milliseconds: 150),
-            child: Text(
-              l10n?.manifestoTitle ?? 'Understand what you own before you buy.',
-              style: AppType.display(
-                32,
-                color: AppColors.bone,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          Reveal(
-            delay: const Duration(milliseconds: 200),
-            child: Text(
-              l10n?.manifestoDescription ??
-                  'Wardrobe Sense transforms your clothing collection into an intelligent neural graph. Before acquiring another piece, discover what harmonizes with your wardrobe and identify true gaps.',
-              style: AppType.body(
-                14,
-                color: AppColors.muted,
-                height: 1.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Interactive Three Pillars
-          Reveal(
-            delay: const Duration(milliseconds: 250),
-            child: _buildPillarItem(
-              Icons.inventory_2_outlined,
-              l10n?.pillarWardrobeTitle ?? '01. DIGITAL WARDROBE',
-              l10n?.pillarWardrobeDesc ??
-                  'Archive by fiber, drape, cut and climate suitability.',
-            ),
+          const SizedBox(height: 20),
+          _buildFeatureItem(
+            Icons.inventory_2_outlined,
+            l10n?.pillarWardrobeTitle ?? 'Digital Wardrobe',
+            l10n?.pillarWardrobeDesc ??
+                'Organize your pieces by material, cut, and weather suitability.',
           ),
           const SizedBox(height: 10),
-          Reveal(
-            delay: const Duration(milliseconds: 300),
-            child: _buildPillarItem(
-              Icons.auto_awesome_outlined,
-              l10n?.pillarStylistTitle ?? '02. AI PERSONAL STYLIST',
-              l10n?.pillarStylistDesc ??
-                  'Context-aware outfit recommendations calibrated to your calendar & weather.',
-            ),
+          _buildFeatureItem(
+            Icons.checkroom_outlined,
+            l10n?.pillarStylistTitle ?? 'AI Personal Stylist',
+            l10n?.pillarStylistDesc ??
+                'Outfit suggestions grounded in the clothes you already own.',
           ),
           const SizedBox(height: 10),
-          Reveal(
-            delay: const Duration(milliseconds: 350),
-            child: _buildPillarItem(
-              Icons.shopping_bag_outlined,
-              l10n?.pillarShoppingTitle ?? '03. INTENTIONAL SHOPPING',
-              l10n?.pillarShoppingDesc ??
-                  'Identify wardrobe gaps and acquire pieces that complete your existing rotation.',
-            ),
+          _buildFeatureItem(
+            Icons.shopping_bag_outlined,
+            l10n?.pillarShoppingTitle ?? 'Intentional Shopping',
+            l10n?.pillarShoppingDesc ??
+                'Spot missing staples and shop pieces that complement your rotation.',
           ),
           const SizedBox(height: 16),
         ],
@@ -651,129 +742,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _build3DHeroStack() {
-    return ExplodedStack(
-      height: 200,
-      spread: 1.15,
-      layers: [
-        // Layer 1 (Deep): Architectural Proportion
-        ExplodedLayer(
-          depth: -0.6,
-          width: 250,
-          height: 100,
-          alignment: Alignment.center,
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.raised.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.hairlineStrong),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.straighten_outlined,
-                  size: 20,
-                  color: AppColors.muted,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '01 // PROPORTION & DRAPE',
-                    style: AppType.label(
-                      size: 9.5,
-                      weight: FontWeight.w700,
-                      color: AppColors.muted,
-                      tracking: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // Layer 2 (Mid): Texture & Weave
-        ExplodedLayer(
-          depth: 0.0,
-          width: 280,
-          height: 110,
-          alignment: Alignment.center,
-          child: Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.hairline),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.texture_rounded,
-                  size: 20,
-                  color: AppColors.boneDim,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '02 // TEXTURE & CHROMA',
-                    style: AppType.label(
-                      size: 9.5,
-                      weight: FontWeight.w700,
-                      color: AppColors.boneDim,
-                      tracking: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // Layer 3 (Fore): Chrome Orb Stylist Core
-        ExplodedLayer(
-          depth: 0.8,
-          width: 110,
-          height: 110,
-          alignment: Alignment.center,
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.acid.withValues(alpha: 0.22),
-                    blurRadius: 28,
-                    spreadRadius: 4,
-                  ),
-                ],
-              ),
-              child: const ChromeOrb(size: 78),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPillarItem(
+  Widget _buildFeatureItem(
     IconData icon,
     String title,
     String description,
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.pureWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.hairlineStrong),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.charcoal.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: AppColors.secondarySurface,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+        border: Border.all(color: AppColors.hairlineDivider),
       ),
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -782,11 +760,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.paperRaised,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.hairlineStrong),
+              color: AppColors.primaryCanvas,
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              border: Border.all(color: AppColors.hairlineDivider),
             ),
-            child: Icon(icon, size: 20, color: AppColors.mutedOlive),
+            child: Icon(icon, size: 20, color: AppColors.deepLuxuryAccent),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -796,9 +774,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   title,
                   style: AppType.body(
-                    13.5,
+                    14,
                     weight: FontWeight.w700,
-                    color: AppColors.softBlack,
+                    color: AppColors.primaryTypographyInk,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -806,8 +784,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   description,
                   style: AppType.body(
                     12.5,
-                    color: AppColors.inkSecondary,
-                    height: 1.35,
+                    color: AppColors.secondaryMutedText,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -830,42 +808,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                'AESTHETIC CODEX',
-                style: AppType.label(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: AppColors.acid,
-                  tracking: 2.0,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.raised,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.hairline),
-                ),
+              Expanded(
                 child: Text(
-                  '${_selectedStyles.length} ACTIVE',
-                  style: AppType.label(
-                    size: 9.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.boneDim,
-                    tracking: 1.2,
+                  l10n?.aestheticTitle ?? 'Your Aesthetic',
+                  style: AppType.display(
+                    30,
+                    color: AppColors.primaryTypographyInk,
                   ),
                 ),
               ),
+              Text(
+                '${_selectedStyles.length} of 4 selected',
+                style: AppType.label(
+                  size: 10.5,
+                  weight: FontWeight.w600,
+                  color: AppColors.sageInk,
+                  tracking: 0.6,
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n?.aestheticTitle ?? 'Your Aesthetic',
-            style: AppType.display(
-              32,
-              color: AppColors.bone,
-            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -945,20 +908,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'CHROMATIC MATRIX',
-            style: AppType.label(
-              size: 10,
-              weight: FontWeight.w700,
-              color: AppColors.acid,
-              tracking: 2.0,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
             l10n?.paletteTitle ?? 'Color Palette',
             style: AppType.display(
-              32,
-              color: AppColors.bone,
+              30,
+              color: AppColors.primaryTypographyInk,
             ),
           ),
           const SizedBox(height: 6),
@@ -1034,42 +987,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                'LIFE VECTORS',
-                style: AppType.label(
-                  size: 10,
-                  weight: FontWeight.w700,
-                  color: AppColors.acid,
-                  tracking: 2.0,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.raised,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: AppColors.hairline),
-                ),
+              Expanded(
                 child: Text(
-                  '${_selectedOccasions.length} SELECTED',
-                  style: AppType.label(
-                    size: 9.5,
-                    weight: FontWeight.w700,
-                    color: AppColors.boneDim,
-                    tracking: 1.2,
+                  l10n?.contextsTitle ?? 'Everyday Contexts',
+                  style: AppType.display(
+                    30,
+                    color: AppColors.primaryTypographyInk,
                   ),
                 ),
               ),
+              Text(
+                '${_selectedOccasions.length} selected',
+                style: AppType.label(
+                  size: 10.5,
+                  weight: FontWeight.w600,
+                  color: AppColors.sageInk,
+                  tracking: 0.6,
+                ),
+              ),
             ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n?.contextsTitle ?? 'Everyday Contexts',
-            style: AppType.display(
-              32,
-              color: AppColors.bone,
-            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -1127,47 +1065,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        12 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'IDENTITY ARCHIVE',
-            style: AppType.label(
-              size: 10,
-              weight: FontWeight.w700,
-              color: AppColors.acid,
-              tracking: 2.0,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
             l10n?.identityTitle ?? 'Claim Your Archive',
             style: AppType.display(
-              32,
-              color: AppColors.bone,
+              30,
+              color: AppColors.primaryTypographyInk,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             l10n?.identitySubtitle ??
-                'Your personal Wardrobe Sense Curator Pass is ready for initialization. Touch and drag the pass to inspect it in 3D.',
+                'Add a display name and review your style profile before entering your wardrobe.',
             style: AppType.body(
               13.5,
-              color: AppColors.muted,
+              color: AppColors.secondaryMutedText,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 20),
 
-          // 3D Perspective Curator Pass
+          // Live Editorial Style Profile Summary Card
           CuratorIdCard(
             displayName: _displayNameController.text,
             selectedStyles: _selectedStyles.toList(),
             selectedColors: selectedColors,
             selectedOccasions: _selectedOccasions.toList(),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
           // Display Name Text Field
           AppTextField(
@@ -1181,39 +1114,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           // Summary Specification Surface
           Container(
             decoration: BoxDecoration(
-              color: AppColors.pureWhite,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.hairlineStrong),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.charcoal.withValues(alpha: 0.02),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              color: AppColors.secondarySurface,
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              border: Border.all(color: AppColors.hairlineDivider),
             ),
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'PREFERENCE BLUEPRINT',
-                      style: AppType.label(
-                        size: 9.5,
-                        weight: FontWeight.w700,
-                        tracking: 2.0,
-                        color: AppColors.mutedOlive,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.verified_outlined,
-                      size: 16,
-                      color: AppColors.mutedOlive,
-                    ),
-                  ],
+                Text(
+                  'PROFILE SUMMARY',
+                  style: AppType.label(
+                    size: 10,
+                    weight: FontWeight.w700,
+                    tracking: 1.5,
+                    color: AppColors.sageInk,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _buildSummaryRow(

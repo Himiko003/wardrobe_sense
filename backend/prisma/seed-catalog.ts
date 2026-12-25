@@ -556,27 +556,38 @@ export async function seedCatalog() {
       },
     });
 
-    // Seed images
-    await prisma.productImage.deleteMany({ where: { productId: product.id } });
+    // Seed images idempotently without duplicating existing rows
+    const existingImages = await prisma.productImage.findMany({
+      where: { productId: product.id },
+      select: { imageUrl: true },
+    });
+    const existingImageUrls = new Set(existingImages.map((img) => img.imageUrl));
+
     for (const img of p.images) {
-      await prisma.productImage.create({
-        data: {
-          productId: product.id,
-          imageUrl: img.imageUrl,
-          altText: img.altText,
-          isPrimary: img.isPrimary,
-          sortOrder: img.sortOrder,
-        },
-      });
+      if (!existingImageUrls.has(img.imageUrl)) {
+        await prisma.productImage.create({
+          data: {
+            productId: product.id,
+            imageUrl: img.imageUrl,
+            altText: img.altText,
+            isPrimary: img.isPrimary,
+            sortOrder: img.sortOrder,
+          },
+        });
+      }
     }
 
-    // Seed variants
-    await prisma.productVariant.deleteMany({ where: { productId: product.id } });
+    // Seed variants idempotently without deleting existing variants or overwriting inventory
     for (const size of p.sizes) {
       for (const color of p.variantColors) {
         const sku = `${p.slug.toUpperCase().slice(0, 8)}-${color.toUpperCase().slice(0, 3)}-${size}`.replace(/[^A-Z0-9-]/g, '');
-        await prisma.productVariant.create({
-          data: {
+        await prisma.productVariant.upsert({
+          where: { sku },
+          update: {
+            size,
+            color,
+          },
+          create: {
             productId: product.id,
             sku,
             size,

@@ -274,7 +274,7 @@ describe('AuthService', () => {
 
   it('rotates a valid refresh token and preserves absolute session expiry', async () => {
     const absoluteExpiry = new Date(
-      '2026-10-28T12:00:00.000Z',
+      Date.now() + 7 * 24 * 60 * 60 * 1000,
     );
 
     prisma.refreshToken.findUnique.mockResolvedValue({
@@ -370,22 +370,19 @@ describe('AuthService', () => {
   });
 
   it('revokes the session family when a rotated refresh token is reused', async () => {
+    const futureExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     prisma.refreshToken.findUnique.mockResolvedValue({
       id: 'refresh-old',
       sessionId: 'session-123',
-      expiresAt: new Date(
-        '2026-10-28T12:00:00.000Z',
-      ),
+      expiresAt: futureExpiry,
       rotatedAt: new Date(
-        '2026-09-28T12:10:00.000Z',
+        Date.now() - 10 * 60 * 1000,
       ),
       revokedAt: null,
       session: {
         id: 'session-123',
         userId: 'user-123',
-        expiresAt: new Date(
-          '2026-10-28T12:00:00.000Z',
-        ),
+        expiresAt: futureExpiry,
         revokedAt: null,
         user: {
           id: 'user-123',
@@ -427,20 +424,17 @@ describe('AuthService', () => {
   });
 
   it('treats a failed conditional rotation as refresh-token reuse', async () => {
+    const futureExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     prisma.refreshToken.findUnique.mockResolvedValue({
       id: 'refresh-old',
       sessionId: 'session-123',
-      expiresAt: new Date(
-        '2026-10-28T12:00:00.000Z',
-      ),
+      expiresAt: futureExpiry,
       rotatedAt: null,
       revokedAt: null,
       session: {
         id: 'session-123',
         userId: 'user-123',
-        expiresAt: new Date(
-          '2026-10-28T12:00:00.000Z',
-        ),
+        expiresAt: futureExpiry,
         revokedAt: null,
         user: {
           id: 'user-123',

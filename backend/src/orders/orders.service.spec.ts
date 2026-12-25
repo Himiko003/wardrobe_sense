@@ -88,4 +88,87 @@ describe('OrdersService', () => {
       BadRequestException,
     );
   });
+
+  it('cancelOrder cancels active payments and rejects concurrent PAID transition race', async () => {
+    const paymentUpdateMany = jest.fn<() => Promise<unknown>>().mockResolvedValue({ count: 1 });
+    const orderUpdateMany = jest.fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    mockPrisma.order.updateMany = orderUpdateMany;
+    mockPrisma.payment = { updateMany: paymentUpdateMany };
+
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'o-1',
+      orderNumber: 'WS-20261205-RACE',
+      status: OrderStatus.PENDING_PAYMENT,
+      items: [{ variantId: 'v-1', quantity: 1 }],
+    });
+
+    const ok = await service.cancelOrder('user-1', 'o-1');
+    expect(ok.status).toBe(OrderStatus.CANCELLED);
+    expect(paymentUpdateMany).toHaveBeenCalled();
+
+    // Concurrent race where updateMany count === 0 must not release inventory
+    mockPrisma.productVariant.update.mockClear();
+    await expect(service.cancelOrder('user-1', 'o-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockPrisma.productVariant.update).not.toHaveBeenCalled();
+  });
+
+  it('cancelOrder attempts remote provider session cancellation after commit without failing if gateway errors', async () => {
+    const cancelSession = jest
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error('temporary gateway timeout'))
+      .mockResolvedValueOnce({ status: 'CANCELLED' });
+
+    const mockRegistry = {
+      getAdapter: jest.fn().mockReturnValue({
+        supportsCancellation: true,
+        cancelSession,
+      }),
+    };
+
+    const serviceWithRegistry = new OrdersService(
+      mockPrisma,
+      mockRegistry as never,
+    );
+
+    const paymentFindMany = jest.fn<() => Promise<unknown>>().mockResolvedValue([
+      {
+        provider: 'XENDIT',
+        providerSessionId: 'ps-active-1',
+        referenceId: 'WS-PAY-ACTIVE-1',
+      },
+    ]);
+    const paymentUpdateMany = jest
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValue({ count: 1 });
+    mockPrisma.order.updateMany = jest
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValue({ count: 1 });
+    mockPrisma.payment = {
+      findMany: paymentFindMany,
+      updateMany: paymentUpdateMany,
+    };
+
+    mockPrisma.order.findFirst.mockResolvedValue({
+      id: 'o-1',
+      orderNumber: 'WS-20261206-INAL',
+      status: OrderStatus.PENDING_PAYMENT,
+      items: [{ variantId: 'v-1', quantity: 1 }],
+    });
+
+    const firstResult = await serviceWithRegistry.cancelOrder('user-1', 'o-1');
+    expect(firstResult.status).toBe(OrderStatus.CANCELLED);
+    expect(cancelSession).toHaveBeenCalledWith({
+      providerSessionId: 'ps-active-1',
+      referenceId: 'WS-PAY-ACTIVE-1',
+      reason: 'Order cancelled by user: WS-20261206-INAL',
+    });
+
+    const secondResult = await serviceWithRegistry.cancelOrder('user-1', 'o-1');
+    expect(secondResult.status).toBe(OrderStatus.CANCELLED);
+    expect(cancelSession).toHaveBeenCalledTimes(2);
+  });
 });

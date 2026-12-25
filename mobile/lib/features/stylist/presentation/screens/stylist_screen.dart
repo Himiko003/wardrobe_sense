@@ -1,9 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/localization/l10n_extension.dart';
+import '../../../../core/network/api_exceptions.dart';
 import '../../../../core/network/image_url_resolver.dart';
 import '../../../../design/design.dart';
 import '../../../../shared/widgets/buttons/primary_button.dart';
@@ -13,6 +14,29 @@ import '../../../../shared/widgets/feedback/loading_state.dart';
 import '../../../ai/presentation/providers/ai_providers.dart';
 import '../../data/models/outfit_recommendation_model.dart';
 import '../providers/stylist_providers.dart';
+
+/// Formats errors thrown while saving an outfit into a user-friendly message.
+String formatSaveOutfitError(Object error) {
+  if (error is ApiException) {
+    return error.message;
+  }
+  if (error is DioException) {
+    final statusCode = error.response?.statusCode;
+    if (statusCode != null) {
+      final parsed = ApiException.fromResponseData(
+        statusCode,
+        error.response?.data,
+      );
+      if (statusCode == 409 &&
+          parsed.message == 'An unexpected error occurred.') {
+        return 'This outfit combination has already been saved.';
+      }
+      return parsed.message;
+    }
+    return 'Network error while saving outfit. Please try again.';
+  }
+  return 'Failed to save outfit. Please try again.';
+}
 
 class StylistScreen extends ConsumerStatefulWidget {
   const StylistScreen({super.key});
@@ -67,32 +91,31 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
           children: [
             Text(
               context.l10n.wardrobeIntelligenceTitle.toUpperCase(),
-              style: GoogleFonts.dmMono(
-                fontSize: 9.5,
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.mutedSageGray,
-              ),
+              style: AppType.label(size: 9.5, color: AppColors.mutedSageGray, weight: FontWeight.w600, tracking: 1.5),
             ),
             const SizedBox(height: 2),
             Text(
               context.l10n.stylistTitle,
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: 26,
-                fontWeight: FontWeight.w600,
-                color: AppColors.deepOlive,
-              ),
+              style: AppType.heading(26, weight: FontWeight.w600, color: AppColors.deepOlive),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome, color: AppColors.deepOlive, size: 22),
+            icon: const Icon(
+              Icons.chat_bubble_outline_rounded,
+              color: AppColors.deepLuxuryAccent,
+              size: 22,
+            ),
             tooltip: context.l10n.aiStylistConsultation,
             onPressed: () => context.push('/stylist/chat'),
           ),
           IconButton(
-            icon: const Icon(Icons.bookmarks_outlined, color: AppColors.deepOlive, size: 22),
+            icon: const Icon(
+              Icons.bookmarks_outlined,
+              color: AppColors.deepLuxuryAccent,
+              size: 22,
+            ),
             tooltip: context.l10n.savedOutfitsTooltip,
             onPressed: () => context.push('/stylist/saved'),
           ),
@@ -101,28 +124,19 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
       ),
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // AI Stylist Consultation Banner
-              _buildStylistChatBanner(),
-              const SizedBox(height: 18),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth >= 960;
 
-              // Context Controls Header
-              _buildContextSelector(state, notifier),
-              const SizedBox(height: 24),
-
-              // Generator Results
-              if (state.isLoading)
-                Padding(
+            Widget buildResultsSection() {
+              if (state.isLoading) {
+                return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 48),
                   child: LoadingState(message: context.l10n.assemblingLooks),
-                )
-              else if (state.error != null)
-                Padding(
+                );
+              }
+              if (state.error != null) {
+                return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 32),
                   child: Center(
                     child: Column(
@@ -136,7 +150,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                         Text(
                           state.error!,
                           textAlign: TextAlign.center,
-                          style: AppType.body(13, color: AppColors.softBlack),
+                          style: AppType.body(13, color: AppColors.primaryTypographyInk),
                         ),
                         const SizedBox(height: 16),
                         PrimaryButton(
@@ -146,9 +160,10 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                       ],
                     ),
                   ),
-                )
-              else if (!state.hasOutfits)
-                Padding(
+                );
+              }
+              if (!state.hasOutfits) {
+                return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: EmptyState(
                     title: 'No Matching Outfits',
@@ -169,14 +184,60 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                       }
                     },
                   ),
-                )
-              else
-                _buildOutfitDisplay(state, notifier),
+                );
+              }
+              return _buildOutfitDisplay(state, notifier);
+            }
 
-              // Bottom padding for dock
-              const SizedBox(height: 110),
-            ],
-          ),
+            if (isDesktop) {
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1160),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(28, 16, 28, 110),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 360,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildContextSelector(state, notifier),
+                              const SizedBox(height: 16),
+                              _buildStylistChatBanner(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 28),
+                        Expanded(
+                          child: buildResultsSection(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildContextSelector(state, notifier),
+                  const SizedBox(height: 20),
+                  buildResultsSection(),
+                  const SizedBox(height: 16),
+                  _buildStylistChatBanner(),
+                  const SizedBox(height: 110),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -187,24 +248,24 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
       onTap: () => context.push('/stylist/chat'),
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.warmStone,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: AppColors.hairline),
+          color: AppColors.secondarySurface,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+          border: Border.all(color: AppColors.hairlineDivider),
         ),
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: AppColors.deepOlive,
-                borderRadius: BorderRadius.circular(4),
+                color: AppColors.deepLuxuryAccent,
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: const Icon(
-                Icons.auto_awesome,
-                size: 20,
-                color: AppColors.warmIvory,
+                Icons.chat_bubble_outline_rounded,
+                size: 18,
+                color: AppColors.primaryCanvas,
               ),
             ),
             const SizedBox(width: 14),
@@ -212,46 +273,14 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        'ATELIER CONSULTATION',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.deepOlive,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.sageSurfaceTint,
-                          borderRadius: BorderRadius.circular(2),
-                          border: Border.all(color: AppColors.hairline),
-                        ),
-                        child: Text(
-                          'ACTIVE',
-                          style: GoogleFonts.dmMono(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.deepOlive,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    context.l10n.aiStylistConsultation,
+                    style: AppType.body(13.5, weight: FontWeight.w700, color: AppColors.primaryTypographyInk),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     context.l10n.stylistChatBannerDesc,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      color: AppColors.mutedSageGray,
-                    ),
+                    style: AppType.body(12.5, color: AppColors.secondaryMutedText),
                   ),
                 ],
               ),
@@ -259,7 +288,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
             const Icon(
               Icons.arrow_forward_ios_rounded,
               size: 13,
-              color: AppColors.mutedSageGray,
+              color: AppColors.secondaryMutedText,
             ),
           ],
         ),
@@ -286,12 +315,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
             children: [
               Text(
                 'OCCASION',
-                style: GoogleFonts.dmMono(
-                  fontSize: 10,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.mutedSageGray,
-                ),
+                style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w700, tracking: 1.2),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -302,11 +326,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                 ),
                 child: Text(
                   '${state.temperatureC.round()}°C',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.deepOlive,
-                  ),
+                  style: AppType.label(size: 11, color: AppColors.deepOlive, weight: FontWeight.w700),
                 ),
               ),
             ],
@@ -333,34 +353,64 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'STYLE TARGET',
-            style: GoogleFonts.dmMono(
-              fontSize: 10,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w700,
-              color: AppColors.mutedSageGray,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'STYLE TARGET',
+                style: AppType.label(size: 10, color: AppColors.secondaryMutedText, weight: FontWeight.w700, tracking: 1.2),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  state.selectedStyle == null
+                      ? 'All styles'
+                      : _styles
+                          .firstWhere(
+                            (s) => s.$1 == state.selectedStyle,
+                            orElse: () => (state.selectedStyle!, state.selectedStyle!),
+                          )
+                          .$2,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.body(11.5, weight: FontWeight.w600, color: AppColors.sageInk),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             child: Row(
-              children: _styles.map((sty) {
-                final isSelected = state.selectedStyle == sty.$1;
-                return Padding(
+              children: [
+                Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: AppChip(
-                    label: sty.$2,
-                    selected: isSelected,
+                    label: 'All Styles',
+                    selected: state.selectedStyle == null,
                     onTap: () {
-                      notifier.setStyle(isSelected ? null : sty.$1);
+                      notifier.setStyle(null);
                       notifier.generate();
                     },
                   ),
-                );
-              }).toList(),
+                ),
+                ..._styles.map((sty) {
+                  final isSelected = state.selectedStyle == sty.$1;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: AppChip(
+                      label: sty.$2,
+                      selected: isSelected,
+                      onTap: () {
+                        notifier.setStyle(isSelected ? null : sty.$1);
+                        notifier.generate();
+                      },
+                    ),
+                  );
+                }),
+              ],
             ),
           ),
         ],
@@ -383,52 +433,48 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.sageSurfaceTint,
-                    borderRadius: BorderRadius.circular(2),
-                    border: Border.all(color: AppColors.hairline),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          color: AppColors.lightSage,
-                          shape: BoxShape.circle,
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.sageSurfaceTint,
+                      borderRadius: BorderRadius.circular(2),
+                      border: Border.all(color: AppColors.hairline),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                            color: AppColors.sageInk,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${outfit.score.round()}% MATCH',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 10.5,
-                          color: AppColors.deepOlive,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
+                        const SizedBox(width: 6),
+                        Text(
+                          '${outfit.score.round()}% MATCH',
+                          style: AppType.label(size: 10.5, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700, tracking: 1.0),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Look $current of $total',
-                  style: GoogleFonts.dmMono(
-                    fontSize: 11,
-                    color: AppColors.mutedSageGray,
-                    fontWeight: FontWeight.w600,
+                  Text(
+                    'Look $current of $total',
+                    style: AppType.label(size: 11, color: AppColors.secondaryMutedText, weight: FontWeight.w600),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
                   icon: const Icon(Icons.chevron_left, color: AppColors.deepOlive, size: 22),
@@ -505,21 +551,12 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                       children: [
                         Text(
                           item.category.toUpperCase(),
-                          style: GoogleFonts.dmMono(
-                            fontSize: 9.5,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.mutedSageGray,
-                          ),
+                          style: AppType.label(size: 9.5, color: AppColors.mutedSageGray, weight: FontWeight.w700, tracking: 1.2),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           item.name,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.botanicalCharcoal,
-                          ),
+                          style: AppType.body(15, weight: FontWeight.w600, color: AppColors.botanicalCharcoal),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -529,10 +566,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                             item.primaryColor,
                             if (item.style != null) item.style,
                           ].join(' • '),
-                          style: GoogleFonts.dmMono(
-                            fontSize: 10.5,
-                            color: AppColors.mutedSageGray,
-                          ),
+                          style: AppType.label(size: 10.5, color: AppColors.mutedSageGray),
                         ),
                       ],
                     ),
@@ -572,25 +606,14 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
                   const SizedBox(width: 8),
                   Text(
                     'STYLIST RATIONALE',
-                    style: GoogleFonts.dmMono(
-                      fontSize: 10,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.mutedSageGray,
-                    ),
+                    style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w700, tracking: 1.2),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               Text(
                 '“${outfit.explanation}”',
-                style: GoogleFonts.cormorantGaramond(
-                  fontSize: 18,
-                  height: 1.45,
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.botanicalCharcoal,
-                ),
+                style: AppType.heading(18, weight: FontWeight.w500, color: AppColors.botanicalCharcoal, height: 1.45, italic: true),
               ),
             ],
           ),
@@ -636,7 +659,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
             } catch (e) {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Failed to save outfit: $e')),
+                SnackBar(content: Text(formatSaveOutfitError(e))),
               );
             }
           },
@@ -654,8 +677,8 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: SecondaryButton(
-                label: 'AI Critique',
-                icon: Icons.auto_awesome,
+                label: 'Fit Critique',
+                icon: Icons.fact_check_outlined,
                 onPressed: () =>
                     _showOutfitCritiqueModal(context, outfit, state),
               ),
@@ -678,28 +701,9 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'COMPATIBILITY MATRIX',
-                style: GoogleFonts.dmMono(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.mutedSageGray,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              Text(
-                'AI SYNTHESIS',
-                style: GoogleFonts.dmMono(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.mutedSageGray,
-                  letterSpacing: 1.0,
-                ),
-              ),
-            ],
+          Text(
+            'MATCH BREAKDOWN',
+            style: AppType.label(size: 10, color: AppColors.secondaryMutedText, weight: FontWeight.w700, tracking: 1.2),
           ),
           const SizedBox(height: 14),
           _buildBreakdownBar('Style Match', match.styleMatch),
@@ -721,12 +725,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
           width: 110,
           child: Text(
             label.toUpperCase(),
-            style: GoogleFonts.dmMono(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppColors.mutedSageGray,
-              letterSpacing: 0.6,
-            ),
+            style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w600, tracking: 0.6),
           ),
         ),
         Expanded(
@@ -748,11 +747,7 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
           child: Text(
             '$value%',
             textAlign: TextAlign.right,
-            style: GoogleFonts.dmMono(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.deepOlive,
-            ),
+            style: AppType.label(size: 11, color: AppColors.deepOlive, weight: FontWeight.w700),
           ),
         ),
       ],
@@ -766,7 +761,9 @@ class _StylistScreenState extends ConsumerState<StylistScreen> {
   ) {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
+      showDragHandle: false,
       backgroundColor: AppColors.warmIvory,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
@@ -829,16 +826,15 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              const Icon(Icons.auto_awesome, size: 20, color: AppColors.deepOlive),
+              const Icon(
+                Icons.fact_check_outlined,
+                size: 20,
+                color: AppColors.deepLuxuryAccent,
+              ),
               const SizedBox(width: 8),
               Text(
-                'AI STYLIST CRITIQUE',
-                style: GoogleFonts.dmMono(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                  color: AppColors.deepOlive,
-                ),
+                'STYLIST FIT CRITIQUE',
+                style: AppType.label(size: 12, color: AppColors.deepLuxuryAccent, weight: FontWeight.w700, tracking: 1.2),
               ),
             ],
           ),
@@ -863,19 +859,12 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                             children: [
                               Text(
                                 'Overall Styling Index',
-                                style: GoogleFonts.dmMono(
-                                  fontSize: 11,
-                                  color: AppColors.mutedSageGray,
-                                ),
+                                style: AppType.label(size: 11, color: AppColors.mutedSageGray),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '${critique.overallScore}/100',
-                                style: GoogleFonts.cormorantGaramond(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.deepOlive,
-                                ),
+                                style: AppType.heading(26, weight: FontWeight.w600, color: AppColors.deepOlive),
                               ),
                             ],
                           ),
@@ -885,22 +874,13 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                     const SizedBox(height: 18),
                     Text(
                       critique.critique,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        height: 1.5,
-                        color: AppColors.botanicalCharcoal,
-                      ),
+                      style: AppType.body(14, color: AppColors.botanicalCharcoal, height: 1.5),
                     ),
                     if (critique.strengths.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Text(
                         'STRENGTHS',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.deepOlive,
-                          letterSpacing: 1.0,
-                        ),
+                        style: AppType.label(size: 10, color: AppColors.deepOlive, weight: FontWeight.w700, tracking: 1.0),
                       ),
                       const SizedBox(height: 8),
                       ...critique.strengths.map(
@@ -913,10 +893,7 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   s,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13,
-                                    color: AppColors.botanicalCharcoal,
-                                  ),
+                                  style: AppType.body(13, color: AppColors.botanicalCharcoal),
                                 ),
                               ),
                             ],
@@ -928,12 +905,7 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                       const SizedBox(height: 16),
                       Text(
                         'POTENTIAL IMPROVEMENTS',
-                        style: GoogleFonts.dmMono(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.mutedSageGray,
-                          letterSpacing: 1.0,
-                        ),
+                        style: AppType.label(size: 10, color: AppColors.mutedSageGray, weight: FontWeight.w700, tracking: 1.0),
                       ),
                       const SizedBox(height: 8),
                       ...critique.suggestions.map(
@@ -946,10 +918,7 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   imp,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 13,
-                                    color: AppColors.botanicalCharcoal,
-                                  ),
+                                  style: AppType.body(13, color: AppColors.botanicalCharcoal),
                                 ),
                               ),
                             ],
@@ -977,10 +946,7 @@ class _OutfitCritiqueSheet extends ConsumerWidget {
                       const SizedBox(height: 12),
                       Text(
                         'Stylist analysis unavailable right now',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          color: AppColors.botanicalCharcoal,
-                        ),
+                        style: AppType.body(13, color: AppColors.botanicalCharcoal),
                       ),
                       const SizedBox(height: 14),
                       AppButton(

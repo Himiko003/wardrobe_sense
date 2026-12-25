@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  --ws-canvas: #FBF9F5;
+  --ws-surface: #F2EFE9;
+  --ws-surface-raised: #ECE7DE;
+  --ws-sage-tint: #E6ECE8;
+  --ws-sage: #8FA395;
+  --ws-sage-ink: #3B5546;
+  --ws-olive: #233329;
+  --ws-cta: #233329;
+  --ws-cta-hover: #3B5546;
+  --ws-cta-ink: #FBF9F5;
+  --ws-ink: #1C1D1B;
+  --ws-ink-muted: #545B53;
+  --ws-hairline: #DCE2DD;
+  --ws-control-border: #838B81;
+  --ws-warning: #7A4B0E;
+  --ws-warning-tint: #F7EFE2;
+  --ws-warning-border: #B57C33;
+  --ws-danger: #B84234;
+  --ws-danger-tint: #FBF0EE;
+  --ws-backdrop: rgba(28, 29, 27, 0.35);
+}
+
+[data-theme="dark"] {
+  --ws-canvas: #161E18;
+  --ws-surface: #1E2821;
+  --ws-surface-raised: #26332A;
+  --ws-sage-tint: #28362D;
+  --ws-sage: #8FA395;
+  --ws-sage-ink: #B3C6B8;
+  --ws-olive: #101612;
+  --ws-cta: #8FA395;
+  --ws-cta-hover: #A6B8AC;
+  --ws-cta-ink: #101612;
+  --ws-ink: #F5F7F5;
+  --ws-ink-muted: #A6B1A8;
+  --ws-hairline: #2B3A30;
+  --ws-control-border: #4A5D50;
+  --ws-warning: #E3B66B;
+  --ws-warning-tint: #2D2518;
+  --ws-warning-border: #765827;
+  --ws-danger: #EB8173;
+  --ws-danger-tint: #2F1D1B;
+  --ws-backdrop: rgba(10, 14, 11, 0.65);
+}
+
+@theme inline {
+  --color-canvas: var(--ws-canvas);
+  --color-surface: var(--ws-surface);
+  --color-surface-raised: var(--ws-surface-raised);
+  --color-sage-tint: var(--ws-sage-tint);
+  --color-sage: var(--ws-sage);
+  --color-sage-ink: var(--ws-sage-ink);
+  --color-olive: var(--ws-olive);
+  --color-cta: var(--ws-cta);
+  --color-cta-hover: var(--ws-cta-hover);
+  --color-cta-ink: var(--ws-cta-ink);
+  --color-ink: var(--ws-ink);
+  --color-ink-muted: var(--ws-ink-muted);
+  --color-hairline: var(--ws-hairline);
+  --color-control-border: var(--ws-control-border);
+  --color-warning: var(--ws-warning);
+  --color-warning-tint: var(--ws-warning-tint);
+  --color-warning-border: var(--ws-warning-border);
+  --color-danger: var(--ws-danger);
+  --color-danger-tint: var(--ws-danger-tint);
+  --color-backdrop: var(--ws-backdrop);
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--ws-canvas);
+    color: var(--ws-ink);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  input, select, textarea {
+    color: var(--ws-ink);
+  }
+}
+
+.font-mono-meta {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}

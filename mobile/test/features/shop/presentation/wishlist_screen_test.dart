@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_controller.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_providers.dart';
 import 'package:wardrobe_sense/features/shop/data/models/wishlist_item_model.dart';
 import 'package:wardrobe_sense/features/shop/presentation/providers/shop_providers.dart';
 import 'package:wardrobe_sense/features/shop/presentation/screens/wishlist_screen.dart';
 
 import '../shop_test_fixtures.dart';
+
+class _TestAuthController extends AuthController {
+  @override
+  AuthState build() => const AuthState.authenticated(
+        userId: 'user-test',
+        email: 'test@example.com',
+        role: 'CUSTOMER',
+        onboardingCompleted: true,
+      );
+}
 
 void main() {
   group('WishlistScreen Widget Tests', () {
@@ -22,6 +34,7 @@ void main() {
         ProviderScope(
           overrides: [
             catalogRepositoryProvider.overrideWithValue(fakeRepo),
+            authControllerProvider.overrideWith(_TestAuthController.new),
           ],
           child: const MaterialApp(
             home: WishlistScreen(),
@@ -46,6 +59,7 @@ void main() {
         ProviderScope(
           overrides: [
             catalogRepositoryProvider.overrideWithValue(fakeRepo),
+            authControllerProvider.overrideWith(_TestAuthController.new),
           ],
           child: const MaterialApp(
             home: WishlistScreen(),

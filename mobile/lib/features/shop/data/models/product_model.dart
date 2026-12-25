@@ -81,12 +81,20 @@ abstract class ProductModel with _$ProductModel {
     return formatter.format(comp);
   }
 
+  String formatPrice(double amount) {
+    final formatter = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: '$currency ',
+      decimalDigits: 0,
+    );
+    return formatter.format(amount);
+  }
+
   String get primaryImageUrl {
     final primary = images.where((img) => img.isPrimary).firstOrNull;
-    final raw = primary?.imageUrl ??
-        (images.isNotEmpty
-            ? images.first.imageUrl
-            : '/uploads/seed/product-065f44cd-70ff-4ffb-a06f-9ac857bc50b8.jpg');
+    final raw =
+        primary?.imageUrl ?? (images.isNotEmpty ? images.first.imageUrl : '');
+    if (raw.trim().isEmpty) return '';
     return resolveImageUrl(raw) ?? raw;
   }
 }

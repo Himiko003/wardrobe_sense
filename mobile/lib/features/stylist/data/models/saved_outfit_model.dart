@@ -18,6 +18,7 @@ abstract class SavedOutfitItemModel with _$SavedOutfitItemModel {
     String? style,
     int? formality,
     @Default(false) bool isFavorite,
+    @Default('ACTIVE') String status,
     @Default(0) int wearCount,
     DateTime? lastWornAt,
     String? imageUrl,

@@ -21,7 +21,9 @@ class LanguageSelectionSheet extends ConsumerWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
+      showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (context) => LanguageSelectionSheet(
         isFirstLaunch: isFirstLaunch,
@@ -33,23 +35,28 @@ class LanguageSelectionSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentLocale = ref.watch(localeControllerProvider);
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(
-          top: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
-          left: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
-          right: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
-        ),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        20,
-        14,
-        20,
-        MediaQuery.of(context).padding.bottom + 20,
-      ),
-      child: Column(
+    return Center(
+      heightFactor: 1.0,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.md)),
+            border: Border(
+              top: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
+              left: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
+              right: BorderSide(color: AppColors.hairlineStrong, width: 1.2),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            MediaQuery.of(context).padding.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -76,14 +83,18 @@ class LanguageSelectionSheet extends ConsumerWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: AppColors.raised,
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.sageSurfaceTint,
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                       border: Border.all(
-                        color: AppColors.acid.withValues(alpha: 0.4),
+                        color: AppColors.hairlineDivider,
                       ),
                     ),
                     child: const Center(
-                      child: Text('🌐', style: TextStyle(fontSize: 18)),
+                      child: Icon(
+                        Icons.language_outlined,
+                        size: 18,
+                        color: AppColors.deepLuxuryAccent,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -285,8 +296,11 @@ class LanguageSelectionSheet extends ConsumerWidget {
             ),
           ),
         ],
+          ),
+        ),
       ),
-    );
+    ),
+  );
   }
 }
 

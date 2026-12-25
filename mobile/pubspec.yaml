@@ -50,6 +50,7 @@ dependencies:
   riverpod_annotation: 4.0.7
   sensors_plus: ^7.1.1
   sqlite3: 3.6.0
+  url_launcher: 6.3.2
   uuid: 4.6.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -103,10 +104,10 @@ flutter:
     - shaders/grain.frag
     - shaders/orb.frag
 
-  # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  # Bundled local assets
+  assets:
+    - assets/data/catalog.json
+    - assets/images/app_logo_transparent.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

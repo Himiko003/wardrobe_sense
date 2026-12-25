@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { generateOutfits, outfitSignature } from './outfit-generator.js';
+import { generateOutfits } from './outfit-generator.js';
 import { demoWardrobe, makeItem } from './testing/item-factory.js';
 import type { RecommendationContext, UserStylePreferences } from './types.js';
 

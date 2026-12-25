@@ -9,6 +9,12 @@ abstract class CheckoutQuoteModel with _$CheckoutQuoteModel {
   const CheckoutQuoteModel._();
 
   const factory CheckoutQuoteModel({
+    String? quoteId,
+    DateTime? expiresAt,
+    int? totalWeightGrams,
+    int? billableWeightKg,
+    @Default(true) bool isSimulated,
+    @Default('MOCK') String shippingProvider,
     required num subtotal,
     required num shippingFee,
     required ShippingQuoteModel shippingOption,
@@ -24,4 +30,3 @@ abstract class CheckoutQuoteModel with _$CheckoutQuoteModel {
   double get shippingFeeDouble => shippingFee.toDouble();
   double get totalAmountDouble => totalAmount.toDouble();
 }
-

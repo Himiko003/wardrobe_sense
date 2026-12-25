@@ -127,23 +127,18 @@ void main() {
     verifyNever(() => repository.createItem(any()));
   });
 
-  testWidgets('filling required name and submitting creates item via repository',
+  testWidgets('submitting without a garment photo is blocked with error message',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
-
-    final createdItem = _sampleItem();
-
-    when(() => repository.createItem(any()))
-        .thenAnswer((_) async => createdItem);
 
     await tester.pumpWidget(
       _testApp(repository: repository),
     );
     await tester.pumpAndSettle();
 
-    // Enter name
+    // Enter name without selecting a photo
     final nameField = find.widgetWithText(TextFormField, 'Garment Name *');
     await tester.enterText(nameField, 'Vintage Oversized Tee');
     await tester.pumpAndSettle();
@@ -152,25 +147,9 @@ void main() {
     await tester.tap(submitFinder);
     await tester.pumpAndSettle();
 
-    verify(
-      () => repository.createItem(
-        any(
-          that: isA<CreateWardrobeItemRequest>().having(
-            (r) => r.name,
-            'name',
-            'Vintage Oversized Tee',
-          ).having(
-            (r) => r.category,
-            'category',
-            WardrobeCategory.tops,
-          ).having(
-            (r) => r.primaryColor,
-            'primaryColor',
-            'Black',
-          ),
-        ),
-      ),
-    ).called(1);
+    expect(find.text('Garment photo is required'), findsOneWidget);
+    expect(find.text('Please add a garment photo before saving.'), findsOneWidget);
+    verifyNever(() => repository.createItem(any()));
   });
 
   testWidgets('selecting subcategory chip populates subcategory and name',

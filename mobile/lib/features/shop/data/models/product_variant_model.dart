@@ -21,3 +21,17 @@ abstract class ProductVariantModel with _$ProductVariantModel {
       _$ProductVariantModelFromJson(json);
 }
 
+extension ProductVariantModelX on ProductVariantModel {
+  int get availableStock =>
+      (inventoryQuantity - reservedQuantity).clamp(0, inventoryQuantity);
+
+  bool get isPurchasable => isAvailable && availableStock > 0;
+
+  double? get parsedPriceOverride {
+    final raw = priceOverride;
+    if (raw == null) return null;
+    if (raw is num) return raw.toDouble();
+    return double.tryParse(raw.toString());
+  }
+}
+

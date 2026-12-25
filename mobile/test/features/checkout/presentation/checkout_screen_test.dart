@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_controller.dart';
+import 'package:wardrobe_sense/features/auth/presentation/providers/auth_providers.dart';
+import 'package:wardrobe_sense/features/cart/data/models/cart_item_model.dart';
+import 'package:wardrobe_sense/features/cart/data/models/cart_model.dart';
+import 'package:wardrobe_sense/features/cart/data/repositories/cart_repository.dart';
+import 'package:wardrobe_sense/features/cart/presentation/providers/cart_providers.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/checkout_quote_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/order_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/shipping_quote_model.dart';
@@ -44,6 +50,13 @@ class FakeCheckoutRepository implements CheckoutRepository {
       addresses.first;
 
   @override
+  Future<UserAddressModel> updateAddress(
+    String addressId,
+    Map<String, dynamic> data,
+  ) async =>
+      addresses.first;
+
+  @override
   Future<UserAddressModel> setDefaultAddress(String addressId) async =>
       addresses.first;
 
@@ -59,6 +72,7 @@ class FakeCheckoutRepository implements CheckoutRepository {
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? voucherCode,
   }) async {
     return CheckoutQuoteModel(
       subtotal: 500000,
@@ -73,7 +87,9 @@ class FakeCheckoutRepository implements CheckoutRepository {
     required String addressId,
     required String courierCode,
     required String serviceCode,
+    String? quoteId,
     String? notes,
+    String? voucherCode,
   }) async {
     return const OrderModel(
       id: 'o-1',
@@ -99,6 +115,47 @@ class FakeCheckoutRepository implements CheckoutRepository {
       throw UnimplementedError();
 }
 
+class _TestAuthController extends AuthController {
+  @override
+  AuthState build() => const AuthState.authenticated(
+        userId: 'u-1',
+        email: 'u1@example.com',
+        role: 'CUSTOMER',
+        onboardingCompleted: true,
+      );
+}
+
+class _FakeCartRepo implements CartRepository {
+  @override
+  Future<CartModel> getCart() async => const CartModel(
+        id: 'cart-1',
+        totalItems: 1,
+        subtotal: 500000,
+        currency: 'IDR',
+        items: [
+          CartItemModel(
+            id: 'ci-1',
+            productId: 'p-1',
+            productName: 'Cream Overshirt',
+            productSlug: 'cream-overshirt',
+            brandName: 'Atelier Sense',
+            categoryName: 'Tops',
+            variantId: 'v-1',
+            sku: 'CO-M',
+            size: 'M',
+            unitPrice: 500000,
+            quantity: 1,
+            lineTotal: 500000,
+            availableStock: 5,
+            isAvailable: true,
+          ),
+        ],
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   group('CheckoutScreen Widget Tests', () {
     late FakeCheckoutRepository fakeRepo;
@@ -111,6 +168,8 @@ void main() {
       return ProviderScope(
         overrides: [
           checkoutRepositoryProvider.overrideWithValue(fakeRepo),
+          cartRepositoryProvider.overrideWithValue(_FakeCartRepo()),
+          authControllerProvider.overrideWith(_TestAuthController.new),
         ],
         child: const MaterialApp(
           home: CheckoutScreen(),
@@ -127,6 +186,8 @@ void main() {
       expect(find.text('Febriyan'), findsOneWidget);
       expect(find.text('DEFAULT'), findsOneWidget);
       expect(find.text('PLACE ORDER'), findsOneWidget);
+      expect(find.text('ALL PAYMENT METHODS'), findsOneWidget);
+      expect(find.text('QRIS'), findsOneWidget);
     });
   });
 }

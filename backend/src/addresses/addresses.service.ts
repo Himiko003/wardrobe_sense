@@ -73,14 +73,20 @@ export class AddressesService {
       return tx.userAddress.update({
         where: { id: addressId },
         data: {
-          ...(dto.label && { label: dto.label }),
-          ...(dto.recipientName && { recipientName: dto.recipientName }),
-          ...(dto.phoneNumber && { phoneNumber: dto.phoneNumber }),
-          ...(dto.streetAddress && { streetAddress: dto.streetAddress }),
-          ...(dto.city && { city: dto.city }),
-          ...(dto.province && { province: dto.province }),
-          ...(dto.postalCode && { postalCode: dto.postalCode }),
-          ...(dto.country && { country: dto.country }),
+          ...(dto.label !== undefined && { label: dto.label }),
+          ...(dto.recipientName !== undefined && {
+            recipientName: dto.recipientName,
+          }),
+          ...(dto.phoneNumber !== undefined && {
+            phoneNumber: dto.phoneNumber,
+          }),
+          ...(dto.streetAddress !== undefined && {
+            streetAddress: dto.streetAddress,
+          }),
+          ...(dto.city !== undefined && { city: dto.city }),
+          ...(dto.province !== undefined && { province: dto.province }),
+          ...(dto.postalCode !== undefined && { postalCode: dto.postalCode }),
+          ...(dto.country !== undefined && { country: dto.country }),
           ...(dto.isDefault !== undefined && { isDefault: dto.isDefault }),
         },
       });

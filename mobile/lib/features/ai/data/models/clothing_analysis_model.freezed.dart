@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClothingAnalysisModel {
 
- String get category; String get subcategory; String get name; String get primaryColor; String? get secondaryColor; String get pattern; String get material; String get style; int get formality; List<String> get seasons; List<String> get occasions; double get confidence; String get notes;
+ String get analysisSource; String get category; String get subcategory; String get name; String get primaryColor; String? get secondaryColor; String get pattern; String get material; String get style; int get formality; List<String> get seasons; List<String> get occasions; double get confidence; String get notes;
 /// Create a copy of ClothingAnalysisModel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ClothingAnalysisModelCopyWith<ClothingAnalysisModel> get copyWith => _$Clothing
 @override
 bool operator ==(Object other) {
   final _this = this as ClothingAnalysisModel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClothingAnalysisModel&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subcategory, _this.subcategory) || other.subcategory == _this.subcategory)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&(identical(other.secondaryColor, _this.secondaryColor) || other.secondaryColor == _this.secondaryColor)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.material, _this.material) || other.material == _this.material)&&(identical(other.style, _this.style) || other.style == _this.style)&&(identical(other.formality, _this.formality) || other.formality == _this.formality)&&const DeepCollectionEquality().equals(other.seasons, _this.seasons)&&const DeepCollectionEquality().equals(other.occasions, _this.occasions)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClothingAnalysisModel&&(identical(other.analysisSource, _this.analysisSource) || other.analysisSource == _this.analysisSource)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.subcategory, _this.subcategory) || other.subcategory == _this.subcategory)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&(identical(other.secondaryColor, _this.secondaryColor) || other.secondaryColor == _this.secondaryColor)&&(identical(other.pattern, _this.pattern) || other.pattern == _this.pattern)&&(identical(other.material, _this.material) || other.material == _this.material)&&(identical(other.style, _this.style) || other.style == _this.style)&&(identical(other.formality, _this.formality) || other.formality == _this.formality)&&const DeepCollectionEquality().equals(other.seasons, _this.seasons)&&const DeepCollectionEquality().equals(other.occasions, _this.occasions)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ClothingAnalysisModel;
-  return Object.hash(runtimeType,_this.category,_this.subcategory,_this.name,_this.primaryColor,_this.secondaryColor,_this.pattern,_this.material,_this.style,_this.formality,const DeepCollectionEquality().hash(_this.seasons),const DeepCollectionEquality().hash(_this.occasions),_this.confidence,_this.notes);
+  return Object.hash(runtimeType,_this.analysisSource,_this.category,_this.subcategory,_this.name,_this.primaryColor,_this.secondaryColor,_this.pattern,_this.material,_this.style,_this.formality,const DeepCollectionEquality().hash(_this.seasons),const DeepCollectionEquality().hash(_this.occasions),_this.confidence,_this.notes);
 }
 
 @override
 String toString() {
   final _this = this as ClothingAnalysisModel;
-  return 'ClothingAnalysisModel(category: ${_this.category}, subcategory: ${_this.subcategory}, name: ${_this.name}, primaryColor: ${_this.primaryColor}, secondaryColor: ${_this.secondaryColor}, pattern: ${_this.pattern}, material: ${_this.material}, style: ${_this.style}, formality: ${_this.formality}, seasons: ${_this.seasons}, occasions: ${_this.occasions}, confidence: ${_this.confidence}, notes: ${_this.notes})';
+  return 'ClothingAnalysisModel(analysisSource: ${_this.analysisSource}, category: ${_this.category}, subcategory: ${_this.subcategory}, name: ${_this.name}, primaryColor: ${_this.primaryColor}, secondaryColor: ${_this.secondaryColor}, pattern: ${_this.pattern}, material: ${_this.material}, style: ${_this.style}, formality: ${_this.formality}, seasons: ${_this.seasons}, occasions: ${_this.occasions}, confidence: ${_this.confidence}, notes: ${_this.notes})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ClothingAnalysisModelCopyWith<$Res>  {
   factory $ClothingAnalysisModelCopyWith(ClothingAnalysisModel value, $Res Function(ClothingAnalysisModel) _then) = _$ClothingAnalysisModelCopyWithImpl;
 @useResult
 $Res call({
- String category, String subcategory, String name, String primaryColor, String? secondaryColor, String pattern, String material, String style, int formality, List<String> seasons, List<String> occasions, double confidence, String notes
+ String analysisSource, String category, String subcategory, String name, String primaryColor, String? secondaryColor, String pattern, String material, String style, int formality, List<String> seasons, List<String> occasions, double confidence, String notes
 });
 
 
@@ -71,9 +71,10 @@ class _$ClothingAnalysisModelCopyWithImpl<$Res>
 
 /// Create a copy of ClothingAnalysisModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? category = null,Object? subcategory = null,Object? name = null,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = null,Object? style = null,Object? formality = null,Object? seasons = null,Object? occasions = null,Object? confidence = null,Object? notes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? analysisSource = null,Object? category = null,Object? subcategory = null,Object? name = null,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = null,Object? style = null,Object? formality = null,Object? seasons = null,Object? occasions = null,Object? confidence = null,Object? notes = null,}) {
   return _then(ClothingAnalysisModel(
-category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+analysisSource: null == analysisSource ? _self.analysisSource : analysisSource // ignore: cast_nullable_to_non_nullable
+as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,subcategory: null == subcategory ? _self.subcategory : subcategory // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,primaryColor: null == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
@@ -171,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String analysisSource,  String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClothingAnalysisModel() when $default != null:
-return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
+return $default(_that.analysisSource,_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
   return orElse();
 
 }
@@ -192,10 +193,10 @@ return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String analysisSource,  String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)  $default,) {final _that = this;
 switch (_that) {
 case _ClothingAnalysisModel():
-return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
+return $default(_that.analysisSource,_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +213,10 @@ return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String analysisSource,  String category,  String subcategory,  String name,  String primaryColor,  String? secondaryColor,  String pattern,  String material,  String style,  int formality,  List<String> seasons,  List<String> occasions,  double confidence,  String notes)?  $default,) {final _that = this;
 switch (_that) {
 case _ClothingAnalysisModel() when $default != null:
-return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
+return $default(_that.analysisSource,_that.category,_that.subcategory,_that.name,_that.primaryColor,_that.secondaryColor,_that.pattern,_that.material,_that.style,_that.formality,_that.seasons,_that.occasions,_that.confidence,_that.notes);case _:
   return null;
 
 }
@@ -227,9 +228,10 @@ return $default(_that.category,_that.subcategory,_that.name,_that.primaryColor,_
 @JsonSerializable()
 
 class _ClothingAnalysisModel implements ClothingAnalysisModel {
-  const _ClothingAnalysisModel({required this.category, required this.subcategory, required this.name, required this.primaryColor, this.secondaryColor, required this.pattern, required this.material, required this.style, required this.formality,  List<String> seasons = const <String>[],  List<String> occasions = const <String>[], this.confidence = 0.9, required this.notes}): _seasons = seasons,_occasions = occasions;
+  const _ClothingAnalysisModel({this.analysisSource = 'FALLBACK', required this.category, required this.subcategory, required this.name, required this.primaryColor, this.secondaryColor, required this.pattern, required this.material, required this.style, required this.formality,  List<String> seasons = const <String>[],  List<String> occasions = const <String>[], this.confidence = 0.0, required this.notes}): _seasons = seasons,_occasions = occasions;
   factory _ClothingAnalysisModel.fromJson(Map<String, dynamic> json) => _$ClothingAnalysisModelFromJson(json);
 
+@override@JsonKey() final  String analysisSource;
 @override final  String category;
 @override final  String subcategory;
 @override final  String name;
@@ -269,18 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClothingAnalysisModel&&(identical(other.category, category) || other.category == category)&&(identical(other.subcategory, subcategory) || other.subcategory == subcategory)&&(identical(other.name, name) || other.name == name)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&(identical(other.secondaryColor, secondaryColor) || other.secondaryColor == secondaryColor)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.material, material) || other.material == material)&&(identical(other.style, style) || other.style == style)&&(identical(other.formality, formality) || other.formality == formality)&&const DeepCollectionEquality().equals(other.seasons, _seasons)&&const DeepCollectionEquality().equals(other.occasions, _occasions)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.notes, notes) || other.notes == notes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClothingAnalysisModel&&(identical(other.analysisSource, analysisSource) || other.analysisSource == analysisSource)&&(identical(other.category, category) || other.category == category)&&(identical(other.subcategory, subcategory) || other.subcategory == subcategory)&&(identical(other.name, name) || other.name == name)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&(identical(other.secondaryColor, secondaryColor) || other.secondaryColor == secondaryColor)&&(identical(other.pattern, pattern) || other.pattern == pattern)&&(identical(other.material, material) || other.material == material)&&(identical(other.style, style) || other.style == style)&&(identical(other.formality, formality) || other.formality == formality)&&const DeepCollectionEquality().equals(other.seasons, _seasons)&&const DeepCollectionEquality().equals(other.occasions, _occasions)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.notes, notes) || other.notes == notes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,category,subcategory,name,primaryColor,secondaryColor,pattern,material,style,formality,const DeepCollectionEquality().hash(_seasons),const DeepCollectionEquality().hash(_occasions),confidence,notes);
+    return Object.hash(runtimeType,analysisSource,category,subcategory,name,primaryColor,secondaryColor,pattern,material,style,formality,const DeepCollectionEquality().hash(_seasons),const DeepCollectionEquality().hash(_occasions),confidence,notes);
 }
 
 @override
 String toString() {
-    return 'ClothingAnalysisModel(category: $category, subcategory: $subcategory, name: $name, primaryColor: $primaryColor, secondaryColor: $secondaryColor, pattern: $pattern, material: $material, style: $style, formality: $formality, seasons: $seasons, occasions: $occasions, confidence: $confidence, notes: $notes)';
+    return 'ClothingAnalysisModel(analysisSource: $analysisSource, category: $category, subcategory: $subcategory, name: $name, primaryColor: $primaryColor, secondaryColor: $secondaryColor, pattern: $pattern, material: $material, style: $style, formality: $formality, seasons: $seasons, occasions: $occasions, confidence: $confidence, notes: $notes)';
 }
 
 
@@ -291,7 +293,7 @@ abstract mixin class _$ClothingAnalysisModelCopyWith<$Res> implements $ClothingA
   factory _$ClothingAnalysisModelCopyWith(_ClothingAnalysisModel value, $Res Function(_ClothingAnalysisModel) _then) = __$ClothingAnalysisModelCopyWithImpl;
 @override @useResult
 $Res call({
- String category, String subcategory, String name, String primaryColor, String? secondaryColor, String pattern, String material, String style, int formality, List<String> seasons, List<String> occasions, double confidence, String notes
+ String analysisSource, String category, String subcategory, String name, String primaryColor, String? secondaryColor, String pattern, String material, String style, int formality, List<String> seasons, List<String> occasions, double confidence, String notes
 });
 
 
@@ -308,9 +310,10 @@ class __$ClothingAnalysisModelCopyWithImpl<$Res>
 
 /// Create a copy of ClothingAnalysisModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? category = null,Object? subcategory = null,Object? name = null,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = null,Object? style = null,Object? formality = null,Object? seasons = null,Object? occasions = null,Object? confidence = null,Object? notes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? analysisSource = null,Object? category = null,Object? subcategory = null,Object? name = null,Object? primaryColor = null,Object? secondaryColor = freezed,Object? pattern = null,Object? material = null,Object? style = null,Object? formality = null,Object? seasons = null,Object? occasions = null,Object? confidence = null,Object? notes = null,}) {
   return _then(_ClothingAnalysisModel(
-category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
+analysisSource: null == analysisSource ? _self.analysisSource : analysisSource // ignore: cast_nullable_to_non_nullable
+as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,subcategory: null == subcategory ? _self.subcategory : subcategory // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,primaryColor: null == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable

@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -35,7 +36,7 @@ export class CartController {
 
   @Patch('items/:id')
   async updateItem(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
     @Body() dto: UpdateCartItemDto,
   ) {
@@ -44,7 +45,7 @@ export class CartController {
 
   @Delete('items/:id')
   async removeItem(
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.cartService.removeItem(req.auth.userId, id);

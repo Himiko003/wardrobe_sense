@@ -1,6 +1,7 @@
+import { Transform } from 'class-transformer';
 import {
-  ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsDecimal,
   IsEnum,
@@ -9,6 +10,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -90,13 +92,23 @@ export class CreateWardrobeItemDto {
   purchasePrice?: string;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() : value,
+  )
   @IsString()
   @Length(3, 3)
+  @Matches(/^[A-Z]{3}$/, {
+    message: 'currency must be a 3-letter ISO currency code.',
+  })
   currency?: string;
 
   @IsOptional()
   @IsDateString()
   purchaseDate?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isFavorite?: boolean;
 
   @IsOptional()
   @IsString()

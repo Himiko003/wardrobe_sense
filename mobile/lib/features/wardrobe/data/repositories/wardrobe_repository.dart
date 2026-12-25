@@ -83,7 +83,11 @@ final class DefaultWardrobeRepository implements WardrobeRepository {
   ) async {
     final item = await _remote.createItem(request);
 
-    await _local.upsertItemMetadata(item);
+    try {
+      await _local.upsertItemMetadata(item);
+    } catch (_) {
+      // Best-effort local cache write; never fail a completed remote creation.
+    }
 
     return item;
   }

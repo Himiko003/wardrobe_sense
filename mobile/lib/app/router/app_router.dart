@@ -6,11 +6,15 @@ import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/onboarding/presentation/screens/splash_screen.dart';
+import '../../features/profile/presentation/screens/active_sessions_screen.dart';
+import '../../features/profile/presentation/screens/change_password_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/shop/presentation/screens/json_catalog_screen.dart';
 import '../../features/shop/presentation/screens/product_detail_screen.dart';
 import '../../features/shop/presentation/screens/shop_home_screen.dart';
 import '../../features/shop/presentation/screens/wishlist_screen.dart';
@@ -21,7 +25,11 @@ import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/checkout/data/models/order_model.dart';
 import '../../features/checkout/presentation/screens/checkout_screen.dart';
 import '../../features/checkout/presentation/screens/order_confirmation_screen.dart';
+import '../../features/checkout/presentation/screens/order_detail_screen.dart';
+import '../../features/checkout/presentation/screens/orders_screen.dart';
+import '../../features/payments/presentation/screens/payment_status_screen.dart';
 import '../../features/wardrobe/presentation/screens/wardrobe_add_item_screen.dart';
+import '../../features/wardrobe/presentation/screens/wardrobe_analytics_screen.dart';
 import '../../features/wardrobe/presentation/screens/wardrobe_item_detail_screen.dart';
 import '../../features/wardrobe/presentation/screens/wardrobe_screen.dart';
 import 'app_shell.dart';
@@ -57,10 +65,17 @@ class _RouterAuthNotifier extends ChangeNotifier {
       return isGoingToSplash ? null : '/splash';
     }
 
-    // 2. Unauthenticated or Error state — allow auth routes, redirect anything else to login.
+    // 2. Unauthenticated or Error state — allow auth and guest-browseable shop routes;
+    // send splash to /shop and redirect protected routes to /auth/login.
     if (authState is AuthStateUnauthenticated || authState is AuthStateError) {
-      if (isGoingToAuth) {
+      final isGuestShopRoute = location == '/shop' ||
+          location.startsWith('/shop/product/') ||
+          location == '/shop/json-catalog';
+      if (isGoingToAuth || isGuestShopRoute) {
         return null;
+      }
+      if (isGoingToSplash) {
+        return '/shop';
       }
       return '/auth/login';
     }
@@ -115,6 +130,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
+        path: '/auth/reset-password',
+        builder: (context, state) => ResetPasswordScreen(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
         path: '/cart',
         builder: (context, state) => const CartScreen(),
       ),
@@ -129,6 +150,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               state.extra is OrderModel ? state.extra as OrderModel : null;
           return OrderConfirmationScreen(order: order);
         },
+      ),
+      GoRoute(
+        path: '/orders',
+        builder: (context, state) => const OrdersScreen(),
+        routes: [
+          GoRoute(
+            path: ':orderId',
+            builder: (context, state) {
+              final orderId = state.pathParameters['orderId']!;
+              return OrderDetailScreen(orderId: orderId);
+            },
+            routes: [
+              GoRoute(
+                path: 'payment',
+                builder: (context, state) {
+                  final orderId = state.pathParameters['orderId']!;
+                  final initialOrder = state.extra is OrderModel
+                      ? state.extra as OrderModel
+                      : null;
+                  return PaymentStatusScreen(
+                    orderId: orderId,
+                    initialOrder: initialOrder,
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -159,6 +208,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           : null;
                       return WardrobeAddItemScreen(userId: userId);
                     },
+                  ),
+                  GoRoute(
+                    path: 'analytics',
+                    builder: (context, state) =>
+                        const WardrobeAnalyticsScreen(),
                   ),
                   GoRoute(
                     path: ':itemId',
@@ -195,6 +249,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'wishlist',
                     builder: (context, state) => const WishlistScreen(),
                   ),
+                  GoRoute(
+                    path: 'json-catalog',
+                    builder: (context, state) => const JsonCatalogScreen(),
+                  ),
                 ],
               ),
             ],
@@ -226,6 +284,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'edit',
                     builder: (context, state) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'change-password',
+                    builder: (context, state) => const ChangePasswordScreen(),
+                  ),
+                  GoRoute(
+                    path: 'sessions',
+                    builder: (context, state) => const ActiveSessionsScreen(),
                   ),
                 ],
               ),

@@ -6,6 +6,8 @@ describe('UsersController', () => {
   const usersService = {
     getProfile: jest.fn(),
     updateProfile: jest.fn(),
+    uploadAvatar: jest.fn(),
+    deleteAvatar: jest.fn(),
     completeOnboarding: jest.fn(),
   };
 
@@ -92,6 +94,18 @@ describe('UsersController', () => {
       usersService.completeOnboarding,
     ).toHaveBeenCalledWith('user-123');
 
+    expect(result).toBe(expected);
+  });
+
+  it('deletes the authenticated user avatar', async () => {
+    const expected = {
+      avatarObjectKey: null,
+    };
+    usersService.deleteAvatar.mockResolvedValue(expected);
+
+    const result = await controller.deleteAvatar(request as never);
+
+    expect(usersService.deleteAvatar).toHaveBeenCalledWith('user-123');
     expect(result).toBe(expected);
   });
 });

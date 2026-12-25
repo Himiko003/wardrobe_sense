@@ -14,10 +14,10 @@ final class ApiClient {
             sendTimeout: const Duration(seconds: 30),
             headers: const <String, String>{
               'Accept': 'application/json',
-              'Content-Type': 'application/json',
             },
           ),
         ) {
+    dio.interceptors.add(_RequestContentTypeInterceptor());
     if (!config.isProduction) {
       AppConfig.runtimeBaseUrlNotifier.addListener(() {
         final updated = AppConfig.runtimeBaseUrlNotifier.value;
@@ -33,6 +33,29 @@ final class ApiClient {
   }
 
   final Dio dio;
+}
+
+/// Ensures body-less requests (such as `DELETE /cart` or `GET`) do not carry
+/// `Content-Type: application/json`, which Fastify rejects with HTTP 400 when
+/// the payload is empty, while preserving JSON and multipart content types.
+final class _RequestContentTypeInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (options.data == null) {
+      options.headers.removeWhere(
+        (key, _) => key.toLowerCase() == Headers.contentTypeHeader,
+      );
+      options.contentType = null;
+    } else if (options.data is! FormData) {
+      final hasContentType = options.headers.keys.any(
+        (key) => key.toLowerCase() == Headers.contentTypeHeader,
+      );
+      if (!hasContentType && options.contentType == null) {
+        options.contentType = Headers.jsonContentType;
+      }
+    }
+    handler.next(options);
+  }
 }
 
 /// Automatically re-discovers the active development host in parallel
