@@ -12,7 +12,16 @@
       ],
       "headers": [
         {
-          "source": "**/*.@(js|css|wasm|ttf|otf|png|jpg|jpeg|webp|svg|ico)",
+          "source": "/@(index.html|flutter_bootstrap.js|flutter_service_worker.js|main.dart.js|version.json)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(css|wasm|ttf|otf|png|jpg|jpeg|webp|svg|ico)",
           "headers": [
             {
               "key": "Cache-Control",
@@ -33,6 +42,15 @@
         }
       ],
       "headers": [
+        {
+          "source": "/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        },
         {
           "source": "**/*.@(js|css|png|jpg|jpeg|webp|svg|ico)",
           "headers": [
