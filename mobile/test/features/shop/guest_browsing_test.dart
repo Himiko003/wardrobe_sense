@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wardrobe_sense/app/router/app_router.dart';
 import 'package:wardrobe_sense/design/widgets/floating_nav_bar.dart';
+import 'package:wardrobe_sense/features/shop/presentation/screens/shop_home_screen.dart';
 import 'package:wardrobe_sense/features/auth/presentation/providers/auth_controller.dart';
 import 'package:wardrobe_sense/features/auth/presentation/providers/auth_providers.dart';
 import 'package:wardrobe_sense/features/auth/presentation/screens/login_screen.dart';
@@ -305,6 +306,45 @@ void main() {
         await tester.tap(find.text('Shop'));
         await tester.tap(find.text('Profile'));
         expect(selectedIndices, [2, 4]);
+      },
+    );
+
+    testWidgets(
+      'ShopHomeScreen displays editorial hero section and header Sign In icon routes guests to /auth/login',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: '/shop',
+          routes: [
+            GoRoute(
+              path: '/shop',
+              builder: (_, _) => const ShopHomeScreen(),
+            ),
+            GoRoute(
+              path: '/auth/login',
+              builder: (_, _) => const Scaffold(body: Text('LOGIN_GATE')),
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              authControllerProvider.overrideWith(_GuestAuthController.new),
+              catalogRepositoryProvider.overrideWithValue(fakeCatalogRepo),
+              cartRepositoryProvider.overrideWithValue(trackingCartRepo),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('The New Essentials'), findsOneWidget);
+        expect(find.text('SHOP NOW'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('shop_account_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('LOGIN_GATE'), findsOneWidget);
       },
     );
   });

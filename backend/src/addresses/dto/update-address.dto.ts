@@ -23,6 +23,16 @@ export class UpdateAddressDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(120)
+  subdistrict?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(120)
+  district?: string;
+
+  @IsString()
+  @IsOptional()
   @MaxLength(100)
   city?: string;
 

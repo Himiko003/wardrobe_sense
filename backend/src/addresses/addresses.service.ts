@@ -49,6 +49,8 @@ export class AddressesService {
           recipientName: dto.recipientName,
           phoneNumber: dto.phoneNumber,
           streetAddress: dto.streetAddress,
+          subdistrict: dto.subdistrict?.trim() || null,
+          district: dto.district?.trim() || null,
           city: dto.city,
           province: dto.province,
           postalCode: dto.postalCode,
@@ -82,6 +84,12 @@ export class AddressesService {
           }),
           ...(dto.streetAddress !== undefined && {
             streetAddress: dto.streetAddress,
+          }),
+          ...(dto.subdistrict !== undefined && {
+            subdistrict: dto.subdistrict?.trim() || null,
+          }),
+          ...(dto.district !== undefined && {
+            district: dto.district?.trim() || null,
           }),
           ...(dto.city !== undefined && { city: dto.city }),
           ...(dto.province !== undefined && { province: dto.province }),

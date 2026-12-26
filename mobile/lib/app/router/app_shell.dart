@@ -122,43 +122,39 @@ class AppShell extends ConsumerWidget {
             : MediaQuery.sizeOf(context).width;
         final isDesktop = width >= desktopBreakpoint;
         final isExtended = width >= extendedRailBreakpoint;
-
-        if (isDesktop) {
-          return Scaffold(
-            backgroundColor: AppColors.primaryCanvas,
-            body: Row(
-              children: [
-                if (showNav) ...[
-                  _EditorialDesktopRail(
-                    items: items,
-                    currentIndex: currentVisibleIndex,
-                    extended: isExtended,
-                    onSelected: (index) =>
-                        _onDestinationSelected(index, destinations),
-                  ),
-                  const VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    color: AppColors.hairlineDivider,
-                  ),
-                ],
-                Expanded(
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    child: navigationShell,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
+        final showRail = isDesktop && showNav;
+        final showBottomBar = !isDesktop && showNav;
 
         return Scaffold(
           backgroundColor: AppColors.primaryCanvas,
           extendBody: false,
-          body: navigationShell,
-          bottomNavigationBar: showNav
+          body: Row(
+            children: [
+              if (showRail) ...[
+                _EditorialDesktopRail(
+                  items: items,
+                  currentIndex: currentVisibleIndex,
+                  extended: isExtended,
+                  onSelected: (index) =>
+                      _onDestinationSelected(index, destinations),
+                ),
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppColors.hairlineDivider,
+                ),
+              ],
+              Expanded(
+                key: const ValueKey('app_shell_nav_host'),
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: navigationShell,
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: showBottomBar
               ? FloatingNavBar(
                   items: items,
                   currentIndex: currentVisibleIndex,

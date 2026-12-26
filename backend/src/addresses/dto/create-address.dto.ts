@@ -22,6 +22,16 @@ export class CreateAddressDto {
   streetAddress!: string;
 
   @IsString()
+  @IsOptional()
+  @MaxLength(120)
+  subdistrict?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(120)
+  district?: string;
+
+  @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   city!: string;

@@ -14,6 +14,8 @@ abstract class UserAddressModel with _$UserAddressModel {
     required String recipientName,
     required String phoneNumber,
     required String streetAddress,
+    String? subdistrict,
+    String? district,
     required String city,
     required String province,
     required String postalCode,
@@ -26,6 +28,16 @@ abstract class UserAddressModel with _$UserAddressModel {
   factory UserAddressModel.fromJson(Map<String, dynamic> json) =>
       _$UserAddressModelFromJson(json);
 
-  String get fullAddress => '$streetAddress, $city, $province $postalCode';
+  String get fullAddress {
+    final parts = <String>[
+      streetAddress,
+      if (subdistrict != null && subdistrict!.trim().isNotEmpty)
+        subdistrict!.trim(),
+      if (district != null && district!.trim().isNotEmpty) district!.trim(),
+      city,
+      '$province $postalCode',
+    ];
+    return parts.join(', ');
+  }
 }
 

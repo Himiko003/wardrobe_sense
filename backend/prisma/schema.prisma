@@ -522,6 +522,8 @@ model UserAddress {
   recipientName String   @db.VarChar(120)
   phoneNumber   String   @db.VarChar(30)
   streetAddress String   @db.VarChar(300)
+  subdistrict   String?  @db.VarChar(120)
+  district      String?  @db.VarChar(120)
   city          String   @db.VarChar(100)
   province      String   @db.VarChar(100)
   postalCode    String   @db.VarChar(20)

@@ -566,6 +566,8 @@ export class CheckoutService {
         recipientName: address.recipientName,
         phoneNumber: address.phoneNumber,
         streetAddress: address.streetAddress,
+        subdistrict: address.subdistrict,
+        district: address.district,
         city: address.city,
         province: address.province,
         postalCode: address.postalCode,

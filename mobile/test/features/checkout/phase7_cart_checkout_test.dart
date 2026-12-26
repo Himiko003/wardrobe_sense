@@ -16,10 +16,26 @@ import 'package:wardrobe_sense/features/checkout/data/models/order_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/shipping_quote_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/user_address_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/repositories/checkout_repository.dart';
+import 'package:wardrobe_sense/features/checkout/data/repositories/region_repository.dart';
 import 'package:wardrobe_sense/features/checkout/presentation/providers/checkout_providers.dart';
 import 'package:wardrobe_sense/features/checkout/presentation/screens/checkout_screen.dart';
 import 'package:wardrobe_sense/features/payments/data/models/payment_model.dart';
 import 'package:wardrobe_sense/features/payments/presentation/providers/payment_providers.dart';
+
+class _FakeFailingRegionRepo implements RegionRepository {
+  @override
+  Future<List<RegionItem>> getProvinces() async =>
+      throw Exception('Offline test fallback');
+
+  @override
+  Future<List<RegionItem>> getRegencies(String provinceId) async => const [];
+
+  @override
+  Future<List<RegionItem>> getDistricts(String regencyId) async => const [];
+
+  @override
+  Future<List<RegionItem>> getVillages(String districtId) async => const [];
+}
 
 class _SwitchableAuthController extends AuthController {
   @override
@@ -535,6 +551,7 @@ void main() {
         overrides: [
           cartRepositoryProvider.overrideWithValue(fakeCart),
           checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
+          regionRepositoryProvider.overrideWithValue(_FakeFailingRegionRepo()),
           authControllerProvider.overrideWith(_SwitchableAuthController.new),
         ],
         child: const MediaQuery(
@@ -556,6 +573,7 @@ void main() {
         overrides: [
           cartRepositoryProvider.overrideWithValue(fakeCart),
           checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
+          regionRepositoryProvider.overrideWithValue(_FakeFailingRegionRepo()),
           authControllerProvider.overrideWith(_SwitchableAuthController.new),
         ],
         child: const MediaQuery(
@@ -585,6 +603,7 @@ void main() {
         overrides: [
           cartRepositoryProvider.overrideWithValue(fakeCart),
           checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
+          regionRepositoryProvider.overrideWithValue(_FakeFailingRegionRepo()),
           authControllerProvider.overrideWith(_SwitchableAuthController.new),
         ],
         child: const MaterialApp(home: CheckoutScreen()),
@@ -682,6 +701,7 @@ void main() {
         overrides: [
           cartRepositoryProvider.overrideWithValue(fakeCart),
           checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
+          regionRepositoryProvider.overrideWithValue(_FakeFailingRegionRepo()),
           authControllerProvider.overrideWith(_SwitchableAuthController.new),
         ],
         child: const MaterialApp(home: CheckoutScreen()),
@@ -741,6 +761,7 @@ void main() {
         overrides: [
           cartRepositoryProvider.overrideWithValue(fakeCart),
           checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
+          regionRepositoryProvider.overrideWithValue(_FakeFailingRegionRepo()),
           authControllerProvider.overrideWith(_SwitchableAuthController.new),
         ],
         child: const MaterialApp(home: CheckoutScreen()),
@@ -765,7 +786,9 @@ void main() {
 
     await tester.tap(find.text('Studio'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE ADDRESS CHANGES'));
+    final saveEditBtn = find.text('SAVE ADDRESS CHANGES');
+    await tester.ensureVisible(saveEditBtn);
+    await tester.tap(saveEditBtn);
     await tester.pumpAndSettle();
     expect(fakeCheckout.updateAddressCalls, 1);
     expect(fakeCheckout.lastUpdatedAddressData?['label'], 'Studio');
@@ -794,14 +817,19 @@ void main() {
     await tester.ensureVisible(addNewBtn);
     await tester.tap(addNewBtn);
     await tester.pumpAndSettle();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Showroom');
-    await tester.enterText(fields.at(1), 'Alice Studio');
-    await tester.enterText(fields.at(2), '08123456789');
-    await tester.enterText(fields.at(3), 'Jl. Kemang Raya 5');
-    await tester.enterText(fields.at(4), 'Jakarta Selatan');
-    await tester.enterText(fields.at(5), '12730');
-    await tester.enterText(fields.at(6), 'DKI Jakarta');
+    Future<void> enterByHint(String hint, String value) async {
+      final field = find.widgetWithText(TextFormField, hint);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+    }
+
+    await enterByHint('e.g. Home, Office, Studio', 'Showroom');
+    await enterByHint('e.g. Febriyan pratama', 'Alice Studio');
+    await enterByHint('e.g. 08123456789', '08123456789');
+    await enterByHint('e.g. DKI Jakarta', 'DKI Jakarta');
+    await enterByHint('e.g. Kota Jakarta Selatan', 'Jakarta Selatan');
+    await enterByHint('e.g. Jl. Senopati No. 45, RT 01/RW 02', 'Jl. Kemang Raya 5');
+    await enterByHint('e.g. 12190', '12730');
 
     final saveBtn = find.text('SAVE ADDRESS');
     await tester.ensureVisible(saveBtn);

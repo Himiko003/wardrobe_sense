@@ -9,6 +9,31 @@ import '../../data/models/order_model.dart';
 import '../../data/models/shipping_quote_model.dart';
 import '../../data/models/user_address_model.dart';
 import '../../data/repositories/checkout_repository.dart';
+import '../../data/repositories/region_repository.dart';
+
+final regionRepositoryProvider = Provider<RegionRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return DioRegionRepository(apiClient.dio);
+});
+
+final provincesProvider = FutureProvider<List<RegionItem>>((ref) async {
+  return ref.watch(regionRepositoryProvider).getProvinces();
+});
+
+final regenciesProvider =
+    FutureProvider.family<List<RegionItem>, String>((ref, provinceId) async {
+  return ref.watch(regionRepositoryProvider).getRegencies(provinceId);
+});
+
+final districtsProvider =
+    FutureProvider.family<List<RegionItem>, String>((ref, regencyId) async {
+  return ref.watch(regionRepositoryProvider).getDistricts(regencyId);
+});
+
+final villagesProvider =
+    FutureProvider.family<List<RegionItem>, String>((ref, districtId) async {
+  return ref.watch(regionRepositoryProvider).getVillages(districtId);
+});
 
 final checkoutRemoteDataSourceProvider =
     Provider<CheckoutRemoteDataSource>((ref) {

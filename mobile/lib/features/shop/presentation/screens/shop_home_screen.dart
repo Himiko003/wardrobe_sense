@@ -9,6 +9,7 @@ import '../../../../core/localization/l10n_extension.dart';
 import '../../../../design/design.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/feedback/error_state.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../cart/presentation/providers/cart_providers.dart';
 import '../../data/models/product_model.dart';
 import '../providers/shop_providers.dart';
@@ -27,6 +28,7 @@ class ShopHomeScreen extends ConsumerStatefulWidget {
 class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
   late final TextEditingController _searchController;
   late final ScrollController _scrollController;
+  final GlobalKey _collectionSectionKey = GlobalKey();
 
   bool _hasSearchText = false;
   Timer? _searchDebounce;
@@ -161,6 +163,15 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
     final catalogAsync = ref.watch(catalogProductsProvider);
     final wishlistAsync = ref.watch(wishlistNotifierProvider);
     final cartCount = ref.watch(cartItemCountProvider);
+    final isAuthenticated =
+        ref.watch(authControllerProvider) is AuthStateAuthenticated;
+    final currentFilter = ref.watch(productFilterProvider);
+    final showHeroBanner = !_hasSearchText &&
+        (currentFilter.category == null || currentFilter.category!.isEmpty) &&
+        (currentFilter.brand == null || currentFilter.brand!.isEmpty) &&
+        (currentFilter.style == null || currentFilter.style!.isEmpty) &&
+        currentFilter.minPrice == null &&
+        currentFilter.maxPrice == null;
 
     final wishlistCount = wishlistAsync.maybeWhen(
       data: (items) => items.length,
@@ -210,6 +221,7 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
                       topPadding: MediaQuery.paddingOf(context).top,
                       wishlistCount: wishlistCount,
                       cartCount: cartCount,
+                      isAuthenticated: isAuthenticated,
                       onFilter: () => CatalogFilterSheet.show(context),
                       onWishlist: () {
                         if (!ensureAuthenticatedOrPromptLogin(
@@ -231,6 +243,13 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
                         }
                         context.push('/cart');
                       },
+                      onAccount: () {
+                        if (isAuthenticated) {
+                          context.go('/profile');
+                        } else {
+                          context.push('/auth/login');
+                        }
+                      },
                     ),
                   ),
                   SliverToBoxAdapter(
@@ -248,6 +267,23 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
                       ),
                     ),
                   ),
+                  if (showHeroBanner)
+                    SliverToBoxAdapter(
+                      child: _editorialWidth(
+                        _ShopEditorialHeroBanner(
+                          onShopNow: () {
+                            final ctx = _collectionSectionKey.currentContext;
+                            if (ctx != null) {
+                              Scrollable.ensureVisible(
+                                ctx,
+                                duration: const Duration(milliseconds: 420),
+                                curve: Curves.easeOutCubic,
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ),
                   if (hasRecommended)
                     SliverToBoxAdapter(
                       child: _editorialWidth(
@@ -262,6 +298,7 @@ class _ShopHomeScreenState extends ConsumerState<ShopHomeScreen> {
                     ),
                   ),
                   SliverToBoxAdapter(
+                    key: _collectionSectionKey,
                     child: _editorialWidth(
                       _CatalogSectionHeader(asyncValue: catalogAsync),
                     ),
@@ -416,18 +453,22 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
     required this.topPadding,
     required this.wishlistCount,
     required this.cartCount,
+    required this.isAuthenticated,
     required this.onFilter,
     required this.onWishlist,
     required this.onCart,
+    required this.onAccount,
   });
 
   final double topPadding;
   final int wishlistCount;
   final int cartCount;
+  final bool isAuthenticated;
 
   final VoidCallback onFilter;
   final VoidCallback onWishlist;
   final VoidCallback onCart;
+  final VoidCallback onAccount;
 
   @override
   double get minExtent => topPadding + 56.0;
@@ -466,13 +507,31 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'WARDROBE SENSE',
-                        style: AppType.label(size: 12, color: AppColors.primaryTypographyInk, weight: FontWeight.w700, tracking: 2.2),
-                      ),
+                    child: Row(
+                      children: [
+                        Image.asset(
+                          'assets/images/app_logo_transparent.png',
+                          width: 24,
+                          height: 24,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'WARDROBE SENSE',
+                              style: AppType.label(
+                                size: 12,
+                                color: AppColors.primaryTypographyInk,
+                                weight: FontWeight.w700,
+                                tracking: 2.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -499,6 +558,15 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
                         badge: cartCount > 0 ? cartCount : null,
                         onPressed: onCart,
                       ),
+                      const SizedBox(width: 4),
+                      _CommerceIconButton(
+                        key: const ValueKey('shop_account_button'),
+                        icon: isAuthenticated
+                            ? Icons.person_rounded
+                            : Icons.person_outline_rounded,
+                        tooltip: isAuthenticated ? 'Profile' : 'Sign In',
+                        onPressed: onAccount,
+                      ),
                     ],
                   ),
                 ],
@@ -514,7 +582,129 @@ class _StickyShopMastheadDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _StickyShopMastheadDelegate oldDelegate) {
     return oldDelegate.topPadding != topPadding ||
         oldDelegate.wishlistCount != wishlistCount ||
-        oldDelegate.cartCount != cartCount;
+        oldDelegate.cartCount != cartCount ||
+        oldDelegate.isAuthenticated != isAuthenticated;
+  }
+}
+
+class _ShopEditorialHeroBanner extends StatelessWidget {
+  const _ShopEditorialHeroBanner({required this.onShopNow});
+
+  final VoidCallback onShopNow;
+
+  static const _heroImageUrl =
+      'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1200&q=80';
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bannerHeight = screenWidth >= 900 ? 290.0 : 240.0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: SizedBox(
+          height: bannerHeight,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.sageSurfaceTint,
+                      AppColors.deepLuxuryAccent,
+                    ],
+                  ),
+                ),
+                child: Image.network(
+                  _heroImageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      AppColors.deepLuxuryAccent.withValues(alpha: 0.78),
+                      AppColors.deepLuxuryAccent.withValues(alpha: 0.32),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(screenWidth >= 900 ? 32 : 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      'NEW SEASON',
+                      style: AppType.label(
+                        size: 10.5,
+                        weight: FontWeight.w700,
+                        tracking: 2.0,
+                        color: AppColors.primaryCanvas.withValues(alpha: 0.92),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'The New Essentials',
+                      style: AppType.heading(
+                        screenWidth >= 900 ? 34 : 26,
+                        weight: FontWeight.w600,
+                        color: AppColors.primaryCanvas,
+                        height: 1.08,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Discover the latest curated wardrobe edit.',
+                      style: AppType.body(
+                        13,
+                        color: AppColors.primaryCanvas.withValues(alpha: 0.92),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Material(
+                      color: AppColors.primaryCanvas,
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
+                      child: InkWell(
+                        onTap: onShopNow,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            'SHOP NOW',
+                            style: AppType.label(
+                              size: 11,
+                              weight: FontWeight.w700,
+                              tracking: 1.4,
+                              color: AppColors.deepLuxuryAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
