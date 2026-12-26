@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:wardrobe_sense/features/auth/presentation/providers/auth_controller.dart';
 import 'package:wardrobe_sense/features/auth/presentation/providers/auth_providers.dart';
+import 'package:wardrobe_sense/features/cart/data/models/cart_model.dart';
+import 'package:wardrobe_sense/features/cart/data/repositories/cart_repository.dart';
+import 'package:wardrobe_sense/features/cart/presentation/providers/cart_providers.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/checkout_quote_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/order_model.dart';
 import 'package:wardrobe_sense/features/checkout/data/models/shipping_quote_model.dart';
@@ -138,6 +142,43 @@ class _NoopLauncher implements HostedCheckoutLauncher {
       uri: Uri.parse(hostedUrl),
     );
   }
+}
+
+class _SpyCartRepo implements CartRepository {
+  final List<({String productId, String variantId, int quantity})> added = [];
+
+  @override
+  Future<CartModel> addItem({
+    required String productId,
+    required String variantId,
+    int quantity = 1,
+  }) async {
+    added.add((productId: productId, variantId: variantId, quantity: quantity));
+    return const CartModel(items: [], currency: 'IDR');
+  }
+
+  @override
+  Future<CartModel> clearCart() async =>
+      const CartModel(items: [], currency: 'IDR');
+
+  @override
+  Future<CartModel> getCart() async =>
+      const CartModel(items: [], currency: 'IDR');
+
+  @override
+  Future<CartModel> removeItem(String cartItemId) async =>
+      const CartModel(items: [], currency: 'IDR');
+
+  @override
+  Future<CartModel> updateItem({
+    required String cartItemId,
+    required int quantity,
+  }) async =>
+      const CartModel(items: [], currency: 'IDR');
+
+  @override
+  Future<Map<String, dynamic>> validateCart() async =>
+      const <String, dynamic>{};
 }
 
 void main() {
@@ -291,6 +332,82 @@ void main() {
       expect(find.byKey(const Key('pay_now_btn')), findsNothing);
       expect(find.byKey(const Key('retry_payment_btn')), findsNothing);
       expect(find.byKey(const Key('cancel_order_btn')), findsNothing);
+    });
+
+    testWidgets(
+        'OrderDetailScreen BUY AGAIN adds order items to cart and navigates to /cart',
+        (tester) async {
+      final cartRepo = _SpyCartRepo();
+      checkoutRepo.orders = <OrderModel>[
+        const OrderModel(
+          id: 'o-delivered',
+          orderNumber: 'WS-20261226-BA1',
+          status: 'DELIVERED',
+          subtotal: 499000,
+          shippingFee: 12000,
+          totalAmount: 511000,
+          shippingProvider: 'JNE',
+          shippingService: 'REG',
+          items: <OrderItemModel>[
+            OrderItemModel(
+              id: 'oi-1',
+              productId: 'prod-1',
+              variantId: 'var-1',
+              productName: 'Khaki Twill Chinos',
+              productSlug: 'khaki-twill-chinos',
+              sku: 'KTC-28',
+              size: '28',
+              color: 'Beige',
+              unitPrice: 499000,
+              quantity: 2,
+              subtotal: 998000,
+            ),
+          ],
+        ),
+      ];
+
+      final router = GoRouter(
+        initialLocation: '/orders/o-delivered',
+        routes: [
+          GoRoute(
+            path: '/orders/:orderId',
+            builder: (_, state) => OrderDetailScreen(
+              orderId: state.pathParameters['orderId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/cart',
+            builder: (_, _) => const Scaffold(
+              body: Text('CART_DESTINATION'),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(_OrdersAuthController.new),
+            checkoutRepositoryProvider.overrideWithValue(checkoutRepo),
+            paymentRepositoryProvider.overrideWithValue(paymentRepo),
+            cartRepositoryProvider.overrideWithValue(cartRepo),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final buyAgain = find.byKey(const Key('buy_again_btn'));
+      expect(buyAgain, findsOneWidget);
+      await tester.ensureVisible(buyAgain);
+      await tester.tap(buyAgain);
+      await tester.pumpAndSettle();
+
+      expect(cartRepo.added.length, 1);
+      expect(cartRepo.added.first.productId, 'prod-1');
+      expect(cartRepo.added.first.variantId, 'var-1');
+      expect(cartRepo.added.first.quantity, 2);
+      expect(find.text('CART_DESTINATION'), findsOneWidget);
     });
   });
 }

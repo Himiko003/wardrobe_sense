@@ -6,6 +6,7 @@ import '../../../../design/design.dart';
 import '../../../../shared/widgets/feedback/empty_state.dart';
 import '../../../../shared/widgets/feedback/error_state.dart';
 import '../../../../shared/widgets/feedback/loading_state.dart';
+import '../../../cart/presentation/providers/cart_providers.dart';
 import '../../data/models/order_model.dart';
 import '../../../payments/data/models/payment_model.dart';
 import '../../../payments/presentation/providers/payment_providers.dart';
@@ -25,6 +26,8 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
     with WidgetsBindingObserver {
+  bool _isReordering = false;
+
   @override
   void initState() {
     super.initState();
@@ -177,6 +180,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
           onContinueShopping: () => context.go('/shop'),
         );
 
+        final showBuyAgain =
+            order.items.isNotEmpty && normalizedOrder != 'PENDING_PAYMENT';
+        final buyAgainButton = AppButton(
+          key: const Key('buy_again_btn'),
+          label: 'BUY AGAIN',
+          icon: Icons.shopping_bag_outlined,
+          isLoading: _isReordering,
+          onPressed: _isReordering ? null : () => _handleBuyAgain(order),
+        );
+
         final hasSyncNotice = state.syncErrorMessage != null ||
             state.isPolling ||
             state.pollingExhausted ||
@@ -236,6 +249,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                               const SizedBox(height: 16),
                             FinancialLedgerCard(order: order),
                             const SizedBox(height: 20),
+                            if (showBuyAgain) ...[
+                              buyAgainButton,
+                              const SizedBox(height: 12),
+                            ],
                             actionPanel,
                           ],
                         ),
@@ -281,6 +298,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                   _PaymentAttemptsCard(attempts: state.attempts),
                   const SizedBox(height: 20),
                 ],
+                if (showBuyAgain) ...[
+                  buyAgainButton,
+                  const SizedBox(height: 12),
+                ],
                 actionPanel,
               ],
             ),
@@ -288,6 +309,59 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
         );
       },
     );
+  }
+
+  Future<void> _handleBuyAgain(OrderModel order) async {
+    final reorderable = order.items
+        .where((i) => i.productId.isNotEmpty && i.variantId.isNotEmpty)
+        .toList(growable: false);
+    if (reorderable.isEmpty || _isReordering) return;
+
+    setState(() => _isReordering = true);
+    final cartNotifier = ref.read(cartNotifierProvider.notifier);
+    var addedCount = 0;
+    final skippedNames = <String>[];
+
+    for (final item in reorderable) {
+      try {
+        await cartNotifier.addItem(
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity > 0 ? item.quantity : 1,
+        );
+        addedCount += 1;
+      } catch (_) {
+        skippedNames.add(item.productName);
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _isReordering = false);
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    if (addedCount == 0) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not add items to cart. Products may be out of stock or unavailable.',
+          ),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+
+    final summary = skippedNames.isEmpty
+        ? 'Added $addedCount ${addedCount == 1 ? 'item' : 'items'} to cart.'
+        : 'Added $addedCount to cart (${skippedNames.length} unavailable).';
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(summary),
+        backgroundColor: AppColors.deepLuxuryAccent,
+      ),
+    );
+    context.push('/cart');
   }
 
   Future<void> _handlePayOrContinue(
