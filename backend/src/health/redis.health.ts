@@ -24,6 +24,6 @@ export class RedisHealthIndicator {
                     redis: 'ready',
                 };
             })
-            .withTimeout(1000);
+            .withTimeout(5000);
     }
 }

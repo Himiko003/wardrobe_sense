@@ -20,6 +20,6 @@ export class DatabaseHealthIndicator {
                     database: 'postgresql',
                 };
             })
-            .withTimeout(1000);
+            .withTimeout(5000);
     }
 }

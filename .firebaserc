@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "default": "wardrobe-sense-id-2026"
+  },
+  "targets": {
+    "wardrobe-sense-id-2026": {
+      "hosting": {
+        "app": ["wardrobe-sense-id-2026"],
+        "admin": ["wardrobe-sense-admin-2026"]
+      }
+    }
+  }
+}
