@@ -62,6 +62,13 @@ class FakeRemoteWardrobeDataSource
   }
 
   @override
+  Future<void> deleteItemPermanently(
+    String itemId,
+  ) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<WardrobeItemModel> restoreItem(
     String itemId,
   ) {

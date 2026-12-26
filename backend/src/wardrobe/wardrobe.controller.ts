@@ -92,6 +92,18 @@ export class WardrobeController {
     );
   }
 
+  @Delete(':id/permanent')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deletePermanently(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe()) itemId: string,
+  ): Promise<void> {
+    await this.wardrobeService.deletePermanently(
+      request.auth.userId,
+      itemId,
+    );
+  }
+
   @Post(':id/restore')
   async restore(
     @Req() request: AuthenticatedRequest,

@@ -325,6 +325,36 @@ export class WardrobeService {
     }
   }
 
+  async deletePermanently(userId: string, itemId: string): Promise<void> {
+    const item = await this.prisma.wardrobeItem.findFirst({
+      where: {
+        id: itemId,
+        userId,
+      },
+      include: {
+        images: {
+          select: {
+            objectKey: true,
+          },
+        },
+      },
+    });
+
+    if (!item) {
+      throw new NotFoundException('Wardrobe item not found.');
+    }
+
+    await this.prisma.wardrobeItem.delete({
+      where: {
+        id: item.id,
+      },
+    });
+
+    for (const image of item.images) {
+      await this.storageService.deleteFile(image.objectKey);
+    }
+  }
+
   async restore(userId: string, itemId: string): Promise<unknown> {
     const result = await this.prisma.wardrobeItem.updateMany({
       where: {

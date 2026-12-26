@@ -4,7 +4,7 @@ import '../../../../design/design.dart';
 import '../../data/models/wardrobe_enums.dart';
 import '../../data/models/wardrobe_item_model.dart';
 
-enum WardrobeItemAction { edit, markAsWorn, archive, restore }
+enum WardrobeItemAction { edit, markAsWorn, archive, restore, delete }
 
 class WardrobeActionSheet extends StatelessWidget {
   const WardrobeActionSheet({super.key, required this.item});
@@ -84,12 +84,19 @@ class WardrobeActionSheet extends StatelessWidget {
                         subtitle: archived
                             ? 'Return it to your active wardrobe'
                             : 'Hide it from your active wardrobe',
-                        destructive: !archived,
                         onTap: () => Navigator.of(context).pop(
                           archived
                               ? WardrobeItemAction.restore
                               : WardrobeItemAction.archive,
                         ),
+                      ),
+                      _ActionSheetTile(
+                        icon: Icons.delete_forever_outlined,
+                        title: 'Delete permanently',
+                        subtitle: 'Remove forever with photos and wear history',
+                        destructive: true,
+                        onTap: () => Navigator.of(context)
+                            .pop(WardrobeItemAction.delete),
                       ),
                     ],
                   ),

@@ -313,6 +313,8 @@ class _WardrobeItemDetailScreenState
         await _archive(context, args);
       case WardrobeItemAction.restore:
         await _restore(context, args);
+      case WardrobeItemAction.delete:
+        await _deletePermanently(context, item, args);
     }
   }
 
@@ -431,6 +433,96 @@ class _WardrobeItemDetailScreenState
 
     Navigator.of(context).pop();
     messenger.showSnackBar(const SnackBar(content: Text('Item archived.')));
+  }
+
+  Future<void> _deletePermanently(
+    BuildContext context,
+    WardrobeItemModel item,
+    WardrobeItemDetailArgs args,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.65),
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.primaryCanvas,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            side: const BorderSide(color: AppColors.hairlineDivider),
+          ),
+          title: Text(
+            'Delete permanently?',
+            style: AppType.heading(
+              24,
+              weight: FontWeight.w600,
+              color: AppColors.primaryTypographyInk,
+            ),
+          ),
+          content: Text(
+            '"${item.name}" along with its photos and wear history will be permanently removed. This cannot be undone.',
+            style: AppType.body(
+              13.5,
+              color: AppColors.secondaryMutedText,
+              height: 1.45,
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.secondaryMutedText),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.danger,
+                foregroundColor: AppColors.primaryCanvas,
+                minimumSize: const Size(0, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                ),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final success = await _runWithProgress(
+      context: context,
+      operation: () async {
+        final repository = ref.read(wardrobeRepositoryProvider);
+        await repository.deleteItemPermanently(
+          userId: args.userId,
+          itemId: args.itemId,
+        );
+      },
+      successMessage: 'Item deleted permanently.',
+      showSuccessSnack: false,
+    );
+
+    if (!success || !context.mounted) return;
+
+    ref.invalidate(wardrobeItemDetailProvider(args));
+    ref.invalidate(wardrobeListControllerProvider(args.userId));
+    ref.invalidate(wardrobeGapsProvider);
+    ref.invalidate(outfitGeneratorProvider);
+    ref.invalidate(productCompatibilityProvider);
+    ref.invalidate(recommendedProductsProvider);
+    ref.invalidate(savedOutfitsProvider);
+
+    Navigator.of(context).pop();
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Item deleted permanently.')),
+    );
   }
 
   Future<void> _restore(

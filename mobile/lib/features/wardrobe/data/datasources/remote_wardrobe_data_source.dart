@@ -38,6 +38,10 @@ abstract interface class RemoteWardrobeDataSource {
     String itemId,
   );
 
+  Future<void> deleteItemPermanently(
+    String itemId,
+  );
+
   Future<WardrobeItemModel> restoreItem(
     String itemId,
   );
@@ -153,6 +157,15 @@ final class DioRemoteWardrobeDataSource
   ) async {
     await _dio.delete<void>(
       '/wardrobe/$itemId',
+    );
+  }
+
+  @override
+  Future<void> deleteItemPermanently(
+    String itemId,
+  ) async {
+    await _dio.delete<void>(
+      '/wardrobe/$itemId/permanent',
     );
   }
 

@@ -46,6 +46,7 @@ describe('Phase 3 Digital Wardrobe Security & Minimal Fixes Suite', () => {
         findFirst: jest.fn(),
         findUnique: jest.fn(),
         update: jest.fn(),
+        delete: jest.fn(),
       },
       wardrobeItemImage: {
         count: jest.fn(),
@@ -341,6 +342,53 @@ describe('Phase 3 Digital Wardrobe Security & Minimal Fixes Suite', () => {
       const cValid = plainToInstance(UpdateWardrobeItemDto, { currency: ' idr ' });
       expect(cValid.currency).toBe('IDR');
       expect(await validate(cValid)).toHaveLength(0);
+    });
+  });
+
+  describe('WardrobeService.deletePermanently', () => {
+    it('P3-DEL-01: deletes owned wardrobe item and cleans up image files', async () => {
+      const { prisma, storageService, service } = makeWardrobeService();
+      prisma.wardrobeItem.findFirst = (jest.fn() as any).mockResolvedValue({
+        id: 'item-1',
+        userId: 'user-a',
+        status: WardrobeItemStatus.ARCHIVED,
+        images: [
+          { objectKey: 'wardrobe/user-a/item-1/a.jpg' },
+          { objectKey: 'wardrobe/user-a/item-1/b.png' },
+        ],
+      });
+      prisma.wardrobeItem.delete = (jest.fn() as any).mockResolvedValue({
+        id: 'item-1',
+      });
+
+      await service.deletePermanently('user-a', 'item-1');
+
+      expect(prisma.wardrobeItem.findFirst).toHaveBeenCalledWith({
+        where: { id: 'item-1', userId: 'user-a' },
+        include: { images: { select: { objectKey: true } } },
+      });
+      expect(prisma.wardrobeItem.delete).toHaveBeenCalledWith({
+        where: { id: 'item-1' },
+      });
+      expect(storageService.deleteFile).toHaveBeenNthCalledWith(
+        1,
+        'wardrobe/user-a/item-1/a.jpg',
+      );
+      expect(storageService.deleteFile).toHaveBeenNthCalledWith(
+        2,
+        'wardrobe/user-a/item-1/b.png',
+      );
+    });
+
+    it('P3-DEL-02: rejects deleting missing or other-user item without removing files', async () => {
+      const { prisma, storageService, service } = makeWardrobeService();
+      prisma.wardrobeItem.findFirst = (jest.fn() as any).mockResolvedValue(null);
+
+      await expect(
+        service.deletePermanently('user-b', 'item-a'),
+      ).rejects.toThrow(NotFoundException);
+      expect(prisma.wardrobeItem.delete).not.toHaveBeenCalled();
+      expect(storageService.deleteFile).not.toHaveBeenCalled();
     });
   });
 });

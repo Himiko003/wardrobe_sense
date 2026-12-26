@@ -215,4 +215,57 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'delete permanently confirms and invokes repository before leaving detail screen',
+    (tester) async {
+      final repository = MockWardrobeRepository();
+      final item = _item();
+
+      when(
+        () => repository.getItem(
+          userId: userId,
+          itemId: itemId,
+        ),
+      ).thenAnswer((_) async => item);
+
+      when(
+        () => repository.deleteItemPermanently(
+          userId: userId,
+          itemId: itemId,
+        ),
+      ).thenAnswer((_) async {});
+
+      await tester.pumpWidget(
+        _testApp(
+          repository: repository,
+          item: item,
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Item actions'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete permanently'), findsOneWidget);
+
+      await tester.tap(find.text('Delete permanently'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delete permanently?'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => repository.deleteItemPermanently(
+          userId: userId,
+          itemId: itemId,
+        ),
+      ).called(1);
+
+      expect(find.byTooltip('Item actions'), findsNothing);
+    },
+  );
 }

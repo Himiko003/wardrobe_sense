@@ -37,6 +37,11 @@ abstract interface class WardrobeRepository {
 
   Future<void> archiveItem({required String userId, required String itemId});
 
+  Future<void> deleteItemPermanently({
+    required String userId,
+    required String itemId,
+  });
+
   Future<WardrobeItemModel> restoreItem({
     required String userId,
     required String itemId,
@@ -226,6 +231,18 @@ final class DefaultWardrobeRepository implements WardrobeRepository {
           updatedAt: now,
         ),
       );
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> deleteItemPermanently({
+    required String userId,
+    required String itemId,
+  }) async {
+    await _remote.deleteItemPermanently(itemId);
+
+    try {
+      await _local.deleteItem(userId: userId, itemId: itemId);
     } catch (_) {}
   }
 
