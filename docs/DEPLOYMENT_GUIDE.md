@@ -5,7 +5,7 @@ Arsitektur & framework proyek **tidak berubah sama sekali**:
 - **Database PostgreSQL**: **Neon** / **Supabase** / **Railway Postgres**
 - **Cache Redis**: **Upstash Redis** / **Railway Redis**
 - **Flutter Web (`mobile/`) & Admin CMS (`admin/`)**: **Firebase Hosting** (multi-site, gratis HTTPS)
-- **Android APK**: Build `--dart-define=API_BASE_URL=https://<domain-backend>/api/v1`
+- **Android APK**: Build `--dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://<domain-backend>/api/v1`
 
 > Docker Desktop di laptop **tidak perlu menyala** saat aplikasi sudah online.
 
@@ -18,6 +18,10 @@ Arsitektur & framework proyek **tidak berubah sama sekali**:
    Dari komputer lokal, restore backup `backups\20261226_local_backup\wardrobe_sense_local_20261226.dump`:
    ```powershell
    pg_restore --no-owner --no-privileges -d "<DATABASE_URL_CLOUD>" "C:\Tugas\Semester 7\Pemograman Mobile\praktikum\new_ui_projek_akhir\backups\20261226_local_backup\wardrobe_sense_local_20261226.dump"
+   ```
+   *(Jika `pg_restore` belum ada di PATH Windows, jalankan lewat container Postgres lokal:)*
+   ```powershell
+   cmd /c "docker exec -i wardrobe-sense-postgres pg_restore --no-owner --no-privileges -d `"<DATABASE_URL_CLOUD>`" < `"C:\Tugas\Semester 7\Pemograman Mobile\praktikum\new_ui_projek_akhir\backups\20261226_local_backup\wardrobe_sense_local_20261226.dump`""
    ```
    *(Jika tidak restore dump, migration akan otomatis berjalan saat container backend start: `npx prisma migrate deploy`, lalu jalankan seed jika perlu).*
 
@@ -37,7 +41,7 @@ Arsitektur & framework proyek **tidak berubah sama sekali**:
    - `PORT=3000` *(atau biarkan platform mengatur)*
    - `DATABASE_URL=<dari Neon/Supabase>`
    - `REDIS_URL=<dari Upstash>`
-   - `STORAGE_BASE_URL=https://<domain-backend-kamu>`
+   - `STORAGE_BASE_URL=https://<domain-backend-kamu>` *(tanpa `/` di akhir)*
    - `AUTH_ACCESS_TOKEN_SECRET=<random string panjang minimal 32 karakter>`
    - `AUTH_ACCESS_TOKEN_TTL_SECONDS=900`
    - `AUTH_REFRESH_TOKEN_TTL_DAYS=30`
@@ -69,10 +73,10 @@ Arsitektur & framework proyek **tidak berubah sama sekali**:
    $env:VITE_API_BASE_URL="https://<domain-backend-kamu>/api/v1"
    npm run build
    ```
-4. Build **Flutter Web** dengan URL backend cloud:
+4. Build **Flutter Web** dengan URL backend cloud (`APP_ENV=production` mematikan *auto-discovery* LAN lokal):
    ```powershell
    cd "..\mobile"
-   flutter build web --release --dart-define=API_BASE_URL=https://<domain-backend-kamu>/api/v1
+   flutter build web --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://<domain-backend-kamu>/api/v1
    ```
 5. Deploy keduanya ke Firebase Hosting dari root `wardrobe_sense`:
    ```powershell
@@ -83,9 +87,9 @@ Arsitektur & framework proyek **tidak berubah sama sekali**:
 ---
 
 ## 5. Build APK Android (Terhubung ke Backend Online)
-Setelah backend online HTTPS, HP tidak perlu satu Wi-Fi dengan laptop:
+Setelah backend online HTTPS, HP tidak perlu satu Wi-Fi dengan laptop (`APP_ENV=production` memastikan APK selalu memakai URL cloud dan tidak mencari IP LAN lokal):
 ```powershell
 cd "wardrobe_sense\mobile"
-flutter build apk --release --dart-define=API_BASE_URL=https://<domain-backend-kamu>/api/v1
+flutter build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://<domain-backend-kamu>/api/v1
 ```
 Output: `mobile\build\app\outputs\flutter-apk\app-release.apk`
