@@ -40,18 +40,33 @@ export function formatLabel(raw: string): string {
     .join(' ');
 }
 
+function getApiOrigin(): string {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)
+    ?.trim()
+    .replace(/\/+$/, '');
+  if (!apiBase) return '';
+  try {
+    return new URL(apiBase).origin;
+  } catch {
+    return '';
+  }
+}
+
 export function resolveAssetUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/uploads/')) return trimmed;
+  const origin = getApiOrigin();
+  if (trimmed.startsWith('/uploads/')) {
+    return origin ? `${origin}${trimmed}` : trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (
       (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
       parsed.pathname.startsWith('/uploads/')
     ) {
-      return parsed.pathname;
+      return origin ? `${origin}${parsed.pathname}` : parsed.pathname;
     }
   } catch {
     // Not an absolute URL; return as-is.

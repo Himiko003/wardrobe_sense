@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Search, Star, Trash2 } from 'lucide-react';
 import { adminApi, ApiError } from '../lib/api';
-import { formatDateTime } from '../lib/format';
+import { formatDateTime, resolveAssetUrl } from '../lib/format';
 import type { AdminReview, UserRole } from '../lib/types';
 import {
   Button,
@@ -11,19 +11,6 @@ import {
   Modal,
   SkeletonRows,
 } from '../components/ui';
-
-function resolveMediaUrl(url: string): string {
-  const trimmed = url.trim();
-  if (!trimmed) return '';
-  // Local backend URLs stored with localhost:3000 work directly via Vite proxy when relative
-  if (trimmed.startsWith('http://localhost:3000/uploads/')) {
-    return trimmed.replace('http://localhost:3000', '');
-  }
-  if (trimmed.startsWith('http://127.0.0.1:3000/uploads/')) {
-    return trimmed.replace('http://127.0.0.1:3000', '');
-  }
-  return trimmed;
-}
 
 export function ReviewsPage({
   token,
@@ -211,7 +198,7 @@ export function ReviewsPage({
                   {review.photoUrls.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
                       {review.photoUrls.map((url, idx) => {
-                        const resolved = resolveMediaUrl(url);
+                        const resolved = resolveAssetUrl(url) ?? url;
                         return (
                           <button
                             key={`${review.id}-img-${idx}`}
